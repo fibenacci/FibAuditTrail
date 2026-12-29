@@ -1,0 +1,126 @@
+{% block fib_audit_trail_settings %}
+<sw-card-view class="fib-audit-trail-settings">
+    <sw-card
+        position-identifier="fib-audit-trail-settings"
+        :title="$tc('fib-audit-trail.settings.title')"
+        :is-loading="isLoading"
+    >
+        <template v-if="settings">
+            {% block fib_audit_trail_settings_fields %}
+            <div class="fib-audit-trail-settings__recorded-entities">
+                <sw-multi-select
+                    :label="$tc('fib-audit-trail.settings.recordedEntities')"
+                    :options="recordedEntityOptions"
+                    :value="settings.recordedEntities"
+                    @update:value="settings.recordedEntities = $event"
+                />
+                <p
+                    v-if="errors.recordedEntities"
+                    class="fib-audit-trail-settings__error"
+                    role="alert"
+                >{{ errors.recordedEntities }}</p>
+            </div>
+
+            <div class="fib-audit-trail-settings__names-only-entities">
+                <sw-multi-select
+                    :label="$tc('fib-audit-trail.settings.namesOnlyEntities')"
+                    :options="namesOnlyEntityOptions"
+                    :value="settings.namesOnlyEntities"
+                    @update:value="settings.namesOnlyEntities = $event"
+                />
+                <p
+                    v-if="errors.namesOnlyEntities"
+                    class="fib-audit-trail-settings__error"
+                    role="alert"
+                >{{ errors.namesOnlyEntities }}</p>
+            </div>
+
+            <div class="fib-audit-trail-settings__names-only-fields">
+                <sw-tagged-field
+                    :label="$tc('fib-audit-trail.settings.namesOnlyFields')"
+                    :help-text="$tc('fib-audit-trail.settings.namesOnlyFieldsHelp')"
+                    :value="settings.namesOnlyFields"
+                    @update:value="settings.namesOnlyFields = $event"
+                />
+                <p
+                    v-if="errors.namesOnlyFields"
+                    class="fib-audit-trail-settings__error"
+                    role="alert"
+                >{{ errors.namesOnlyFields }}</p>
+            </div>
+
+            <div class="fib-audit-trail-settings__integrations">
+                <sw-entity-multi-id-select
+                    :repository="integrationRepository"
+                    label-property="label"
+                    :label="$tc('fib-audit-trail.settings.integrationIds')"
+                    :value="settings.integrationIds"
+                    @update:value="settings.integrationIds = $event"
+                />
+                <p
+                    v-if="errors.integrationIds"
+                    class="fib-audit-trail-settings__error"
+                    role="alert"
+                >{{ errors.integrationIds }}</p>
+            </div>
+
+            <div class="fib-audit-trail-settings__recorded-routes">
+                <sw-multi-select
+                    :label="$tc('fib-audit-trail.settings.recordedRoutes')"
+                    :options="routeOptions"
+                    :value="settings.recordedRoutes"
+                    @update:value="settings.recordedRoutes = $event"
+                />
+                <p
+                    v-if="errors.recordedRoutes"
+                    class="fib-audit-trail-settings__error"
+                    role="alert"
+                >{{ errors.recordedRoutes }}</p>
+            </div>
+
+            <div class="fib-audit-trail-settings__record-logins">
+                <sw-switch-field
+                    :label="$tc('fib-audit-trail.settings.recordLogins')"
+                    :value="settings.recordLogins"
+                    @update:value="settings.recordLogins = $event"
+                />
+                <p
+                    v-if="errors.recordLogins"
+                    class="fib-audit-trail-settings__error"
+                    role="alert"
+                >{{ errors.recordLogins }}</p>
+            </div>
+
+            <div class="fib-audit-trail-settings__retention-days">
+                {# A text field: the number field turns an empty or negative value into 0, which keeps everything. #}
+                <sw-text-field
+                    :label="$tc('fib-audit-trail.settings.retentionDays')"
+                    :value="String(settings.retentionDays ?? '')"
+                    @update:value="onRetentionInput"
+                />
+                <p class="fib-audit-trail-settings__hint">{{ $tc('fib-audit-trail.settings.retentionDaysHint') }}</p>
+                <p
+                    v-if="errors.retentionDays"
+                    class="fib-audit-trail-settings__error fib-audit-trail-settings__error--retention-days"
+                    role="alert"
+                >{{ errors.retentionDays }}</p>
+            </div>
+            {% endblock %}
+
+            {% block fib_audit_trail_settings_save %}
+            <sw-button-process
+                class="fib-audit-trail-settings__save"
+                variant="primary"
+                :disabled="isLoading || !acl.can('fib_audit_trail.editor')"
+                :is-loading="isLoading"
+                :process-success="isSaveSuccessful"
+                @update:process-success="isSaveSuccessful = false"
+                @click.prevent="onSave"
+            >
+                {{ $tc('global.default.save') }}
+            </sw-button-process>
+            {% endblock %}
+        </template>
+    </sw-card>
+</sw-card-view>
+{% endblock %}

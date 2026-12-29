@@ -1,0 +1,22 @@
+.fib-audit-trail-changes {
+    &__fields {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+
+        th,
+        td {
+            overflow-wrap: anywhere;
+        }
+    }
+
+    &__parameters {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 4px 16px;
+
+        dd {
+            overflow-wrap: anywhere;
+        }
+    }
+}

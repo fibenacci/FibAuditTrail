@@ -1,0 +1,241 @@
+{% block fib_audit_trail_entries %}
+<sw-card-view class="fib-audit-trail-entries">
+    {% block fib_audit_trail_entries_filter %}
+    <sw-card
+        position-identifier="fib-audit-trail-entries-filter"
+        :title="$tc('fib-audit-trail.filter.title')"
+    >
+        <sw-simple-search-field
+            class="fib-audit-trail-entries__search"
+            :value="term"
+            :placeholder="$tc('fib-audit-trail.filter.search')"
+            :aria-label="$tc('fib-audit-trail.filter.search')"
+            @search-term-change="onSearchTerm"
+        />
+
+        <div class="fib-audit-trail-entries__quick-filters">
+            <sw-button
+                v-for="name in quickFilters"
+                :key="name"
+                :class="`fib-audit-trail-entries__quick-filter fib-audit-trail-entries__quick-filter--${name}`"
+                size="small"
+                :variant="$data[name] ? 'primary' : ''"
+                :aria-pressed="$data[name] ? 'true' : 'false'"
+                @click="toggleQuickFilter(name)"
+            >
+                <sw-icon
+                    v-if="$data[name]"
+                    name="regular-check-circle"
+                    size="14px"
+                    aria-hidden="true"
+                />
+                {{ $tc(`fib-audit-trail.quickFilter.${name}`) }}
+            </sw-button>
+        </div>
+
+        <div
+            v-if="record"
+            class="fib-audit-trail-entries__record-filter"
+        >
+            <span class="fib-audit-trail-entries__record-filter-caption">
+                {{ $tc('fib-audit-trail.filter.record') }}: {{ recordText }}
+            </span>
+            <button
+                type="button"
+                class="fib-audit-trail-entries__record-filter-remove"
+                :aria-label="$tc('fib-audit-trail.filter.removeRecord', 0, { record: recordText })"
+                :title="$tc('fib-audit-trail.filter.removeRecord', 0, { record: recordText })"
+                @click="removeRecordFilter"
+            >
+                <sw-icon
+                    name="regular-times-s"
+                    size="12px"
+                    aria-hidden="true"
+                />
+            </button>
+        </div>
+
+        <sw-container columns="repeat(auto-fit, minmax(220px, 1fr))" gap="0 24px">
+            <sw-single-select
+                class="fib-audit-trail-entries__filter-entity"
+                :label="$tc('fib-audit-trail.filter.entity')"
+                :value="entityName"
+                :options="entityOptions"
+                show-clearable-button
+                @update:value="setFilter('entityName', $event)"
+            />
+            <sw-single-select
+                class="fib-audit-trail-entries__filter-action"
+                :label="$tc('fib-audit-trail.filter.action')"
+                :value="action"
+                :options="actionOptions"
+                show-clearable-button
+                @update:value="setFilter('action', $event)"
+            />
+            <sw-single-select
+                class="fib-audit-trail-entries__filter-user"
+                :label="$tc('fib-audit-trail.filter.user')"
+                :value="userId"
+                :options="users"
+                show-clearable-button
+                @update:value="setFilter('userId', $event)"
+            />
+            <sw-datepicker
+                class="fib-audit-trail-entries__filter-from"
+                date-type="date"
+                :label="$tc('fib-audit-trail.filter.from')"
+                :value="dateFrom"
+                @update:value="setFilter('dateFrom', $event)"
+            />
+            <sw-datepicker
+                class="fib-audit-trail-entries__filter-to"
+                date-type="date"
+                :label="$tc('fib-audit-trail.filter.to')"
+                :value="dateTo"
+                @update:value="setFilter('dateTo', $event)"
+            />
+            <sw-text-field
+                class="fib-audit-trail-entries__filter-entity-id"
+                :label="$tc('fib-audit-trail.filter.entityId')"
+                :value="entityId"
+                @update:value="setFilter('entityId', $event)"
+            />
+        </sw-container>
+    </sw-card>
+    {% endblock %}
+
+    {% block fib_audit_trail_entries_list %}
+    <sw-card
+        position-identifier="fib-audit-trail-entries-list"
+        class="fib-audit-trail-entries__card"
+        :is-loading="isLoading"
+        :large="true"
+    >
+        <template #grid>
+            <p
+                v-if="!isLoading && entries.length === 0"
+                class="fib-audit-trail-entries__empty"
+            >
+                {{ $tc('fib-audit-trail.entries.empty') }}
+            </p>
+
+            <div
+                v-else
+                class="fib-audit-trail-entries__scroll"
+                role="region"
+                tabindex="0"
+                :aria-label="$tc('fib-audit-trail.tabs.entries')"
+            >
+                <table
+                    class="fib-audit-trail-entries__table"
+                    :aria-label="$tc('fib-audit-trail.tabs.entries')"
+                >
+                    <colgroup>
+                        <col class="fib-audit-trail-entries__col-toggle">
+                        <col class="fib-audit-trail-entries__col-time">
+                        <col class="fib-audit-trail-entries__col-user">
+                        <col class="fib-audit-trail-entries__col-action">
+                        <col class="fib-audit-trail-entries__col-entity">
+                        <col>
+                        <col class="fib-audit-trail-entries__col-count">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <span class="fib-audit-trail-entries__hidden">{{ $tc('fib-audit-trail.entries.details') }}</span>
+                            </th>
+                            <th scope="col">{{ $tc('fib-audit-trail.entries.time') }}</th>
+                            <th scope="col">{{ $tc('fib-audit-trail.entries.user') }}</th>
+                            <th scope="col">{{ $tc('fib-audit-trail.entries.action') }}</th>
+                            <th scope="col">{{ $tc('fib-audit-trail.entries.entity') }}</th>
+                            <th scope="col">{{ $tc('fib-audit-trail.entries.record') }}</th>
+                            <th scope="col">{{ $tc('fib-audit-trail.entries.count') }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template
+                            v-for="item in entries"
+                            :key="rowKey(item)"
+                        >
+                            <tr class="fib-audit-trail-entries__row">
+                                <td>
+                                    <button
+                                        type="button"
+                                        class="fib-audit-trail-entries__toggle"
+                                        :aria-expanded="details[rowKey(item)] ? 'true' : 'false'"
+                                        :aria-label="$tc('fib-audit-trail.entries.details')"
+                                        @click="toggleRow(item)"
+                                    >
+                                        <sw-icon
+                                            :name="details[rowKey(item)] ? 'regular-chevron-down-xs' : 'regular-chevron-right-xs'"
+                                            size="12px"
+                                            aria-hidden="true"
+                                        />
+                                    </button>
+                                </td>
+                                <td class="fib-audit-trail-entries__time">{{ dateFilter(item.createdAt, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) }}</td>
+                                <td class="fib-audit-trail-entries__user">{{ userLabel(item) }}</td>
+                                <td class="fib-audit-trail-entries__action">
+                                    {{ summary(item).actions.map(actionLabel).join(', ') }}
+                                </td>
+                                <td class="fib-audit-trail-entries__entity">
+                                    {{ rowDisplay(item).entity || '—' }}
+                                </td>
+                                <td class="fib-audit-trail-entries__label">
+                                    <span
+                                        v-if="rowDisplay(item).confirmation"
+                                        class="fib-audit-trail-entries__confirmation"
+                                    >
+                                        {{ $tc('fib-audit-trail.changes.confirmation') }}
+                                    </span>
+                                    <template v-else>{{ rowDisplay(item).label || '—' }}</template>
+                                </td>
+                                <td class="fib-audit-trail-entries__count">{{ summary(item).count ?? '—' }}</td>
+                            </tr>
+
+                            <tr
+                                v-if="details[rowKey(item)]"
+                                class="fib-audit-trail-entries__detail-row"
+                            >
+                                <td colspan="7">
+                                    <sw-loader v-if="details[rowKey(item)].isLoading" />
+
+                                    <div
+                                        v-for="entry in details[rowKey(item)].entries"
+                                        :key="entry.id"
+                                        class="fib-audit-trail-entries__detail"
+                                    >
+                                        <h4>
+                                            {{ actionLabel(entry.action) }}<template v-if="detailName(entry)">: {{ detailName(entry) }}</template>
+                                            <small v-if="detailRecord(entry)">{{ detailRecord(entry) }}</small>
+                                        </h4>
+                                        <fib-audit-trail-changes :entry="entry" />
+                                    </div>
+
+                                    <p v-if="details[rowKey(item)].total > details[rowKey(item)].entries.length && !details[rowKey(item)].isLoading">
+                                        {{ $tc('fib-audit-trail.entries.more', 0, {
+                                            shown: details[rowKey(item)].entries.length,
+                                            total: details[rowKey(item)].total,
+                                        }) }}
+                                    </p>
+                                </td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
+            </div>
+
+            <sw-pagination
+                class="fib-audit-trail-entries__pagination"
+                :total="total"
+                :limit="limit"
+                :steps="pageSteps"
+                :page="page"
+                :auto-hide="false"
+                @page-change="onPageChange"
+            />
+        </template>
+    </sw-card>
+    {% endblock %}
+</sw-card-view>
+{% endblock %}

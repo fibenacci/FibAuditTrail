@@ -1,0 +1,129 @@
+.fib-audit-trail-entries {
+    &__quick-filters {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 16px 0;
+    }
+
+    &__record-filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 100%;
+        margin-bottom: 16px;
+        padding: 4px 4px 4px 12px;
+        border: 1px solid #d1d9e0;
+        border-radius: 4px;
+    }
+
+    &__record-filter-caption {
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+    &__record-filter-remove {
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: 24px;
+        height: 24px;
+        border: 0;
+        border-radius: 4px;
+        background: none;
+        cursor: pointer;
+
+        &:focus-visible {
+            outline: 2px solid #189eff;
+        }
+    }
+
+    &__scroll {
+        overflow-x: auto;
+
+        &:focus-visible {
+            outline: 2px solid #189eff;
+            outline-offset: 2px;
+        }
+    }
+
+    // Fixed, so that an expanded row cannot resize the columns.
+    &__table {
+        width: 100%;
+        min-width: 960px;
+        border-collapse: collapse;
+        table-layout: fixed;
+
+        th,
+        td {
+            padding: 10px 16px;
+            text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+            border-bottom: 1px solid #d1d9e0;
+        }
+    }
+
+    &__col-toggle {
+        width: 56px;
+    }
+
+    &__col-time {
+        width: 190px;
+    }
+
+    &__col-user {
+        width: 14%;
+    }
+
+    &__col-action {
+        width: 240px;
+    }
+
+    &__col-entity {
+        width: 16%;
+    }
+
+    &__col-count {
+        width: 90px;
+    }
+
+    &__time,
+    &__action {
+        white-space: nowrap;
+    }
+
+    &__toggle {
+        padding: 4px 8px;
+        border: 0;
+        background: none;
+        cursor: pointer;
+    }
+
+    &__detail-row > td {
+        background: #f9fafb;
+    }
+
+    &__detail + &__detail {
+        margin-top: 24px;
+    }
+
+    &__detail h4 {
+        margin-bottom: 8px;
+    }
+
+    &__empty {
+        padding: 32px;
+        text-align: center;
+    }
+
+    &__hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}

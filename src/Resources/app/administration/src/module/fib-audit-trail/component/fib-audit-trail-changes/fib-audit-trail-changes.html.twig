@@ -1,0 +1,72 @@
+{% block fib_audit_trail_changes %}
+<div class="fib-audit-trail-changes">
+    <table
+        v-if="description.type === 'fields'"
+        class="fib-audit-trail-changes__fields"
+    >
+        <thead>
+            <tr>
+                <th scope="col">{{ $tc('fib-audit-trail.changes.field') }}</th>
+                <th scope="col">{{ $tc('fib-audit-trail.changes.old') }}</th>
+                <th scope="col">{{ $tc('fib-audit-trail.changes.new') }}</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr
+                v-for="row in description.rows"
+                :key="row.field"
+                class="fib-audit-trail-changes__row"
+            >
+                <th scope="row">
+                    {{ row.field }}
+                    <sw-label
+                        v-if="row.truncated"
+                        class="fib-audit-trail-changes__truncated"
+                        size="small"
+                    >
+                        {{ $tc('fib-audit-trail.changes.truncated') }}
+                    </sw-label>
+                </th>
+                <template v-if="row.recorded">
+                    <td class="fib-audit-trail-changes__old">{{ row.old }}</td>
+                    <td class="fib-audit-trail-changes__new">{{ row.new }}</td>
+                </template>
+                <td
+                    v-else
+                    class="fib-audit-trail-changes__not-recorded"
+                    colspan="2"
+                >
+                    {{ $tc('fib-audit-trail.changes.notRecorded') }}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+
+    <dl
+        v-else-if="description.type === 'parameters'"
+        class="fib-audit-trail-changes__parameters"
+    >
+        <template
+            v-for="row in description.rows"
+            :key="row.name"
+        >
+            <dt>{{ row.name }}</dt>
+            <dd>{{ row.value }}</dd>
+        </template>
+    </dl>
+
+    <p
+        v-else-if="description.type === 'confirmation'"
+        class="fib-audit-trail-changes__confirmation"
+    >
+        {{ $tc('fib-audit-trail.changes.confirmation') }}
+    </p>
+
+    <p
+        v-else
+        class="fib-audit-trail-changes__none"
+    >
+        {{ $tc('fib-audit-trail.changes.none') }}
+    </p>
+</div>
+{% endblock %}

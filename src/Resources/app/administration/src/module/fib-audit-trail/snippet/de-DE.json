@@ -1,0 +1,75 @@
+{
+    "fib-audit-trail": {
+        "general": {
+            "title": "Änderungsprotokoll",
+            "description": "Wer hat was wann geändert"
+        },
+        "tabs": { "entries": "Einträge", "settings": "Einstellungen" },
+        "actions": {
+            "created": "Angelegt",
+            "updated": "Geändert",
+            "deleted": "Gelöscht",
+            "called": "Aktion aufgerufen",
+            "login": "Anmeldung",
+            "login_failed": "Anmeldung fehlgeschlagen"
+        },
+        "filter": {
+            "title": "Suchen und filtern",
+            "search": "Nach Bezeichnung, ID, Benutzer oder Feldname suchen",
+            "entity": "Entität",
+            "action": "Aktion",
+            "user": "Benutzer",
+            "from": "Von",
+            "to": "Bis",
+            "entityId": "Entitäts-ID",
+            "record": "Verlauf von",
+            "removeRecord": "Filter entfernen: Verlauf von {record}"
+        },
+        "quickFilter": { "mine": "Meine Änderungen", "today": "Heute", "deletions": "Nur Löschungen" },
+        "entries": {
+            "time": "Zeitpunkt",
+            "user": "Benutzer",
+            "action": "Aktion",
+            "entity": "Entität",
+            "record": "Datensatz",
+            "count": "Einträge",
+            "details": "Details anzeigen",
+            "integration": "Integration",
+            "noUser": "Kein Benutzer",
+            "empty": "Keine Einträge gefunden.",
+            "more": "{shown} von {total} Einträgen werden angezeigt.",
+            "loadError": "Die Einträge konnten nicht geladen werden."
+        },
+        "changes": {
+            "field": "Feld",
+            "old": "Alter Wert",
+            "new": "Neuer Wert",
+            "notRecorded": "Wert nicht aufgezeichnet",
+            "truncated": "Gekürzt",
+            "confirmation": "Passwortbestätigung",
+            "none": "Keine Details aufgezeichnet."
+        },
+        "settings": {
+            "title": "Was aufgezeichnet wird",
+            "recordedEntities": "Aufgezeichnete Entitäten",
+            "namesOnlyEntities": "Ohne Werte aufgezeichnet",
+            "namesOnlyFields": "Felder ohne Werte",
+            "namesOnlyFieldsHelp": "Feldnamen eingeben und mit Enter bestätigen.",
+            "integrationIds": "Aufgezeichnete Integrationen",
+            "recordedRoutes": "Aufgezeichnete Routen",
+            "recordLogins": "Anmeldungen an der Administration aufzeichnen",
+            "retentionDays": "Aufbewahrung in Tagen",
+            "retentionDaysHint": "0 behält Einträge unbegrenzt.",
+            "retentionDaysInvalid": "Bitte eine ganze Anzahl von Tagen ab 0 eingeben.",
+            "saved": "Die Einstellungen wurden gespeichert.",
+            "saveError": "Die Einstellungen konnten nicht gespeichert werden.",
+            "loadError": "Die Einstellungen konnten nicht geladen werden."
+        },
+        "history": { "button": "Verlauf" }
+    },
+    "sw-privileges": {
+        "permissions": {
+            "fib_audit_trail": { "label": "Änderungsprotokoll" }
+        }
+    }
+}

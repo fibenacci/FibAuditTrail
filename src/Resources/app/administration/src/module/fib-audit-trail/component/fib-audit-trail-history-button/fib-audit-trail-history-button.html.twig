@@ -1,0 +1,14 @@
+{% block fib_audit_trail_history_button %}
+<sw-button
+    v-if="entityId && acl.can('fib_audit_trail.viewer')"
+    :class="`fib-audit-trail-history-button fib-audit-trail-history-button--${entityName}`"
+    @click="openHistory"
+>
+    <sw-icon
+        name="regular-history"
+        size="16px"
+        aria-hidden="true"
+    />
+    {{ $tc('fib-audit-trail.history.button') }}
+</sw-button>
+{% endblock %}

@@ -1,0 +1,75 @@
+{
+    "fib-audit-trail": {
+        "general": {
+            "title": "Audit trail",
+            "description": "Who changed what, and when"
+        },
+        "tabs": { "entries": "Entries", "settings": "Settings" },
+        "actions": {
+            "created": "Created",
+            "updated": "Updated",
+            "deleted": "Deleted",
+            "called": "Action called",
+            "login": "Login",
+            "login_failed": "Login failed"
+        },
+        "filter": {
+            "title": "Search and filter",
+            "search": "Search by label, ID, user or field name",
+            "entity": "Entity",
+            "action": "Action",
+            "user": "User",
+            "from": "From",
+            "to": "To",
+            "entityId": "Entity ID",
+            "record": "History of",
+            "removeRecord": "Remove filter: history of {record}"
+        },
+        "quickFilter": { "mine": "My changes", "today": "Today", "deletions": "Deletions only" },
+        "entries": {
+            "time": "Time",
+            "user": "User",
+            "action": "Action",
+            "entity": "Entity",
+            "record": "Record",
+            "count": "Entries",
+            "details": "Show details",
+            "integration": "Integration",
+            "noUser": "No user",
+            "empty": "No entries found.",
+            "more": "Showing {shown} of {total} entries.",
+            "loadError": "The entries could not be loaded."
+        },
+        "changes": {
+            "field": "Field",
+            "old": "Old value",
+            "new": "New value",
+            "notRecorded": "Value not recorded",
+            "truncated": "Truncated",
+            "confirmation": "Password confirmation",
+            "none": "No details recorded."
+        },
+        "settings": {
+            "title": "What is recorded",
+            "recordedEntities": "Recorded entities",
+            "namesOnlyEntities": "Recorded without values",
+            "namesOnlyFields": "Fields without values",
+            "namesOnlyFieldsHelp": "Type a field name and press Enter.",
+            "integrationIds": "Recorded integrations",
+            "recordedRoutes": "Recorded routes",
+            "recordLogins": "Record administration logins",
+            "retentionDays": "Retention in days",
+            "retentionDaysHint": "0 keeps entries indefinitely.",
+            "retentionDaysInvalid": "Enter a whole number of days, 0 or more.",
+            "saved": "The settings have been saved.",
+            "saveError": "The settings could not be saved.",
+            "loadError": "The settings could not be loaded."
+        },
+        "history": { "button": "History" }
+    },
+    "sw-privileges": {
+        "permissions": {
+            "fib_audit_trail": { "label": "Audit trail" }
+        }
+    }
+}

@@ -1,0 +1,311 @@
+import template from './fib-audit-trail-entries.html.twig';
+import './fib-audit-trail-entries.scss';
+import { dayBoundary, startOfToday } from '../../util/date';
+import {
+    REQUEST_ACTIONS,
+    buildFilters,
+    groupSummaries,
+    pageSizeSteps,
+    recordCaption,
+    recordFromQuery,
+    recordLabel,
+    rowKey,
+    summaryOf,
+    userOptions,
+    userOptionsCriteria,
+} from '../../util/entry-filters';
+import { detailName, detailRecord, rowDisplay } from '../../util/entry-format';
+
+const { Component, Mixin } = Shopware;
+const { Criteria } = Shopware.Data;
+
+const DETAIL_LIMIT = 500;
+const ACTIONS = ['created', 'updated', 'deleted', 'called', 'login', 'login_failed'];
+
+function pendingRecord(query) {
+    const record = recordFromQuery(query);
+
+    return record ? { ...record, pending: true } : null;
+}
+
+Component.register('fib-audit-trail-entries', {
+    template,
+
+    inject: ['repositoryFactory', 'acl'],
+
+    mixins: [
+        Mixin.getByName('listing'),
+        Mixin.getByName('notification'),
+    ],
+
+    data() {
+        return {
+            // Filters live here, not in the URL; only the deep link is read from it.
+            disableRouteParams: true,
+            entries: [],
+            summaries: {},
+            details: {},
+            isLoading: false,
+            requestNumber: 0,
+            total: 0,
+            limit: 25,
+            term: '',
+            record: pendingRecord(this.$route.query),
+            entityName: null,
+            action: null,
+            userId: null,
+            users: [],
+            dateFrom: null,
+            dateTo: null,
+            entityId: '',
+            mine: false,
+            today: false,
+            deletions: false,
+        };
+    },
+
+    computed: {
+        entryRepository() {
+            return this.repositoryFactory.create('fib_audit_trail_entry');
+        },
+
+        currentUser() {
+            return Shopware.State.get('session').currentUser;
+        },
+
+        entityOptions() {
+            return [...Shopware.EntityDefinition.getDefinitionRegistry().keys()]
+                .sort()
+                .map((value) => ({ value, label: value }));
+        },
+
+        actionOptions() {
+            return ACTIONS.map((value) => ({ value, label: this.actionLabel(value) }));
+        },
+
+        recordText() {
+            return this.record ? recordCaption(this.record) : '';
+        },
+
+        pageSteps() {
+            return pageSizeSteps(this.limit, this.total);
+        },
+
+        quickFilters() {
+            return ['mine', 'today', 'deletions'];
+        },
+
+        dateFilter() {
+            return Shopware.Filter.getByName('date');
+        },
+    },
+
+    watch: {
+        '$route.query'(query) {
+            if (this.$route.name !== 'fib.audit.trail.index.entries') {
+                return;
+            }
+
+            this.record = pendingRecord(query);
+            this.reload();
+        },
+    },
+
+    created() {
+        this.loadUsers();
+    },
+
+    methods: {
+        async loadUsers() {
+            try {
+                const result = await this.entryRepository.search(userOptionsCriteria(Criteria));
+
+                this.users = userOptions(result.aggregations.users);
+            } catch {
+                this.createNotificationError({ message: this.$tc('fib-audit-trail.entries.loadError') });
+            }
+        },
+
+        baseCriteria(page, limit) {
+            const criteria = new Criteria(page, limit);
+            const timeZone = this.currentUser?.timeZone ?? 'UTC';
+            const dates = {
+                from: dayBoundary(this.dateFrom, 'start', timeZone),
+                to: dayBoundary(this.dateTo, 'end', timeZone),
+                today: this.today ? startOfToday(timeZone) : null,
+            };
+
+            buildFilters(this, dates, this.currentUser?.id, Criteria)
+                .forEach((filter) => criteria.addFilter(filter));
+
+            if (this.term) {
+                criteria.setTerm(this.term);
+            }
+
+            return criteria;
+        },
+
+        groupCriteria() {
+            const criteria = this.baseCriteria(this.page, this.limit);
+
+            criteria.addGrouping('operationId');
+            criteria.addGrouping('rootEntityName');
+            criteria.addGrouping('rootEntityId');
+            criteria.addSorting(Criteria.sort('createdAt', 'DESC'));
+            criteria.setTotalCountMode(1);
+
+            return criteria;
+        },
+
+        async loadSummaries(entries) {
+            const operationIds = [...new Set(entries
+                .filter((entry) => !REQUEST_ACTIONS.includes(entry.action))
+                .map((entry) => entry.operationId))];
+
+            if (operationIds.length === 0) {
+                return {};
+            }
+
+            const criteria = this.baseCriteria(1, 1);
+
+            criteria.addFilter(Criteria.equalsAny('operationId', operationIds));
+            criteria.addAggregation(Criteria.terms(
+                'operations',
+                'operationId',
+                null,
+                null,
+                Criteria.terms('roots', 'rootEntityId', null, null, Criteria.terms('actions', 'action')),
+            ));
+
+            const result = await this.entryRepository.search(criteria);
+
+            return groupSummaries(result.aggregations.operations);
+        },
+
+        async getList() {
+            this.requestNumber += 1;
+            const requestNumber = this.requestNumber;
+            this.isLoading = true;
+
+            try {
+                const result = await this.entryRepository.search(this.groupCriteria());
+                const summaries = await this.loadSummaries([...result]);
+
+                // A later request has replaced this one.
+                if (requestNumber !== this.requestNumber) {
+                    return;
+                }
+
+                this.entries = [...result];
+                this.summaries = summaries;
+                this.details = {};
+                this.total = result.total;
+
+                // Kept on the record, so other filters that empty the list do not lose it.
+                if (this.record) {
+                    this.record.label ??= recordLabel(this.record, this.entries);
+                    this.record.pending = false;
+                }
+            } catch {
+                if (requestNumber === this.requestNumber) {
+                    this.entries = [];
+                    this.total = 0;
+                    this.createNotificationError({ message: this.$tc('fib-audit-trail.entries.loadError') });
+                }
+            } finally {
+                if (requestNumber === this.requestNumber) {
+                    this.isLoading = false;
+                }
+            }
+        },
+
+        reload() {
+            this.page = 1;
+            this.getList();
+        },
+
+        setFilter(name, value) {
+            this[name] = value ?? null;
+            this.reload();
+        },
+
+        onSearchTerm(value) {
+            this.term = value ?? '';
+            this.reload();
+        },
+
+        toggleQuickFilter(name) {
+            this[name] = !this[name];
+            this.reload();
+        },
+
+        removeRecordFilter() {
+            this.record = null;
+
+            if (Object.keys(this.$route.query).length > 0) {
+                // The query watcher reloads.
+                this.$router.replace({ name: this.$route.name, query: {} });
+                return;
+            }
+
+            this.reload();
+        },
+
+        rowKey,
+        rowDisplay,
+        detailName,
+        detailRecord,
+
+        summary(entry) {
+            return summaryOf(entry, this.summaries);
+        },
+
+        actionLabel(action) {
+            return this.$tc(`fib-audit-trail.actions.${action}`);
+        },
+
+        userLabel(entry) {
+            if (entry.integrationId) {
+                return this.$tc('fib-audit-trail.entries.integration');
+            }
+
+            return entry.userName || this.$tc('fib-audit-trail.entries.noUser');
+        },
+
+        async toggleRow(entry) {
+            const key = rowKey(entry);
+
+            if (this.details[key]) {
+                delete this.details[key];
+                return;
+            }
+
+            if (REQUEST_ACTIONS.includes(entry.action)) {
+                this.details[key] = { isLoading: false, entries: [entry], total: 1 };
+                return;
+            }
+
+            this.details[key] = { isLoading: true, entries: [], total: 0 };
+
+            const criteria = new Criteria(1, DETAIL_LIMIT);
+            criteria.addFilter(Criteria.equals('operationId', entry.operationId));
+            criteria.addFilter(Criteria.equals('rootEntityName', entry.rootEntityName));
+            criteria.addFilter(Criteria.equals('rootEntityId', entry.rootEntityId));
+            criteria.addSorting(Criteria.sort('createdAt', 'ASC'));
+            criteria.addSorting(Criteria.sort('entityName', 'ASC'));
+            criteria.setTotalCountMode(1);
+
+            try {
+                const result = await this.entryRepository.search(criteria);
+
+                // Closed or replaced by a new list in the meantime.
+                if (this.details[key]) {
+                    this.details[key] = { isLoading: false, entries: [...result], total: result.total };
+                }
+            } catch {
+                delete this.details[key];
+                this.createNotificationError({ message: this.$tc('fib-audit-trail.entries.loadError') });
+            }
+        },
+    },
+});

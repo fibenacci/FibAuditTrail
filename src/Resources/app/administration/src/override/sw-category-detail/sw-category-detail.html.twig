@@ -1,0 +1,7 @@
+{% block sw_category_smart_bar_abort %}
+<fib-audit-trail-history-button
+    entity-name="category"
+    :entity-id="category && !category.isNew() ? category.id : null"
+/>
+{% parent %}
+{% endblock %}
