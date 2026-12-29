@@ -30,7 +30,7 @@ services:
             - .:/app:ro
 
     mariadb:
-        image: mariadb:10.11
+        image: mariadb:10.11.20
         environment:
             MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
         tmpfs:
@@ -50,6 +50,12 @@ services:
             XDEBUG_ENABLED: 0
         ports:
             - '127.0.0.1:8892:80'
+        healthcheck:
+            test: ['CMD-SHELL', 'curl -fsS -o /dev/null http://localhost/admin']
+            interval: 5s
+            timeout: 5s
+            retries: 60
+            start_period: 30s
         volumes:
             - ./src:/var/www/html/custom/plugins/FibAuditTrail/src
             - ./composer.json:/var/www/html/custom/plugins/FibAuditTrail/composer.json:ro
@@ -64,6 +70,12 @@ services:
             XDEBUG_ENABLED: 0
         ports:
             - '127.0.0.1:8893:80'
+        healthcheck:
+            test: ['CMD-SHELL', 'curl -fsS -o /dev/null http://localhost/admin']
+            interval: 5s
+            timeout: 5s
+            retries: 60
+            start_period: 30s
         volumes:
             - ./src:/var/www/html/custom/plugins/FibAuditTrail/src
             - ./composer.json:/var/www/html/custom/plugins/FibAuditTrail/composer.json
