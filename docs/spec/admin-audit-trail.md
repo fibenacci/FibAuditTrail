@@ -317,5 +317,6 @@ flowchart TB
   operator's lists: `order_line_item.payload`, `document.config`, refund `reason`,
   promotion codes, and `custom_fields` in general.
 - **Retention.** 90 days is a proposal.
-- **Shopware 6.7.** The server side passes its tests on 6.7; the administration module
-  has not been built or opened there yet.
+- **Shopware 6.7.** Checked by hand in the browser on 6.7.9 with a user in UTC. The date
+  filters with a user in another time zone and the history action on an order are
+  unchecked there.
