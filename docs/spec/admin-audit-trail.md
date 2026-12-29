@@ -316,17 +316,17 @@ flowchart TB
 | B14 | `tests/Unit/ChangeListBuilderTest.php::testLongValueIsTruncated` · `tests/Unit/Subscriber/RequestSubscriberTest.php::testPathParametersAreMaskedCutAndFreeOfRouteDefaults` |
 | B15 | `tests/Unit/ChangeListBuilderTest.php::testTechnicalFieldsAreSkipped` · `tests/Integration/EntityWriteRecordingTest.php::testAssignmentOfAnEntityRecordedWithoutValuesCarriesNone` |
 | B16 | `tests/Integration/EntityWriteRecordingTest.php::testRecordingFailureKeepsTheWriteAndLogsAnError` · `tests/Integration/NestedTransactionTest.php::testFailedRecordingLeavesTheOuterTransactionUsable` |
-| B17 | `tests/Integration/EntryApiTest.php::testEntriesAreFilteredAndPagedByOperationAndRoot` · `::testNextPagesModeCountsOnlyAFewPagesAhead` · `tests/Administration/entries-page.test.mjs` (next-page detection, count modes of the requests, page and page size changes, return to page 1 from an empty later page, late answers, user options loaded on first opening and retried after a failure) · `tests/Administration/entries.test.mjs` (filter criteria, user options, group summaries, change descriptions) · `tests/Administration/compatibility.test.mjs` (request errors, translated counts) · the rendered page: — no test; checked by hand in the browser, a Playwright suite does not exist yet |
-| B18 | `tests/Administration/browser-findings.test.mjs` (retention input) · `tests/Integration/EntityWriteRecordingTest.php::testSettingsChangeAppliesToTheNextWrite` · `tests/Integration/SettingsApiTest.php` |
+| B17 | `tests/Integration/EntryApiTest.php::testEntriesAreFilteredAndPagedByOperationAndRoot` · `::testNextPagesModeCountsOnlyAFewPagesAhead` · `tests/Administration/entries-page.test.mjs` (next-page detection, count modes of the requests, page and page size changes, return to page 1 from an empty later page, late answers, user options loaded on first opening and retried after a failure) · `tests/Administration/entries.test.mjs` (filter criteria, user options, group summaries, change descriptions) · `tests/Administration/compatibility.test.mjs` (request errors, translated counts) · `tests/E2E/entries.test.mjs` (rendered list, expanded fields, numbered toggle names, paging and page size, entity ID filter, user options on opening; on 6.6 and 6.7) |
+| B18 | `tests/Administration/browser-findings.test.mjs` (retention input) · `tests/E2E/settings.test.mjs` (retention saved and kept) · `tests/Integration/EntityWriteRecordingTest.php::testSettingsChangeAppliesToTheNextWrite` · `tests/Integration/SettingsApiTest.php` |
 | B19 | `tests/Integration/EntryApiTest.php::testEntriesAreReadOnly` · `::testListingNeedsTheViewerPrivilege` |
 | B20 | `tests/Integration/CleanupTaskTest.php::testExpiredEntriesAreDeleted` · `::testZeroKeepsEverything` · `::testOwnSettingsEntriesNeverExpire` |
 | B21 | `tests/Integration/LifecycleTest.php::testDefaultsAfterInstall` · `tests/Unit/Service/DefaultSettingsTest.php::testPersonalFieldsAreRecordedWithoutValues` · `::testPersonalEntitiesAreRecordedWithoutValues` |
 | B22 | `tests/Integration/LifecycleTest.php::testUninstallDropsTheTable` |
 | B23 | `tests/Integration/EntityWriteRecordingTest.php::testEntryCarriesTheRootLabel` · `::testDeleteKeepsTheLabel` · `tests/Unit/LabelResolverTest.php::testMaskedFieldIsNeverTheLabel` · `::testMaskedFieldIsNeverTheLabelWhateverItsSpelling` |
 | B24 | `tests/Integration/EntityWriteRecordingTest.php::testEntriesOfOneRequestShareTheOperationId` · `tests/Integration/EntryApiTest.php::testEntriesAreFilteredAndPagedByOperationAndRoot` |
-| B25 | `tests/Integration/EntryApiTest.php::testSearchFindsByLabelIdUserAndField` |
-| B26 | `tests/Administration/entries.test.mjs` (quick-filter criteria) · `tests/Administration/compatibility.test.mjs` (current user on 6.6 and 6.7) |
-| B27 | `tests/Administration/browser-findings.test.mjs` (record caption) · the buttons on the detail pages: — no test; checked by hand in the browser, a Playwright suite does not exist yet |
+| B25 | `tests/Integration/EntryApiTest.php::testSearchFindsByLabelIdUserAndField` · `tests/E2E/entries.test.mjs` (search field, by label) |
+| B26 | `tests/Administration/entries.test.mjs` (quick-filter criteria) · `tests/Administration/compatibility.test.mjs` (current user on 6.6 and 6.7) · `tests/E2E/entries.test.mjs` (*Deletions only* with the record filter) |
+| B27 | `tests/Administration/browser-findings.test.mjs` (record caption) · `tests/E2E/history.test.mjs` (product and category) · the buttons on the customer and order detail pages: — no test; checked by hand in the browser, the suite seeds no customer or order |
 | B28 | `tests/Integration/EntryApiTest.php::testEntryNeedsReadPrivilegeForItsRootEntity` · `::testRouteAndLoginEntriesNeedTheViewerPrivilegeOnly` · `::testSyncDeleteByCriteriaDoesNotRevealHiddenEntries` |
 | B29 | `tests/Integration/EntityWriteRecordingTest.php::testOwnSettingsChangeIsRecordedWithValues` · `tests/Integration/SettingsRecordingTest.php::testPartlyFailedSaveIsStillRecorded` · `::testFailedSaveDoesNotLeakIntoALaterChange` · `::testTrailSettingChangedByAnUnselectedIntegrationIsRecorded` · `::testRenamingATrailSettingKeepsItsKeyAsLabel` · `tests/Integration/CleanupTaskTest.php::testOwnSettingsEntriesNeverExpire` |
 | B30 | `tests/Integration/EntityWriteRecordingTest.php::testAdministrationStateIsNeverRecorded` |
@@ -353,7 +353,3 @@ flowchart TB
 - **Shopware 6.7.** Checked by hand in the browser on 6.7.9 with a user in UTC. The date
   filters with a user in another time zone and the history action on an order are
   unchecked there.
-- **Paging in the browser.** Previous / next, the page size and the user filter loading on
-  first open were checked by hand on 6.7.9 only; on 6.6 they are covered by the
-  administration tests alone. Unchecked on both: the page size returning to page 1 from a
-  later page, and the numbered names of the row toggles.

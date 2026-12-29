@@ -96,6 +96,7 @@ A complete shop to look at the administration module, 6.6 on port 8892 and 6.7 o
 make shop-up        # http://localhost:8892/admin, user admin, password shopware (Dockware defaults)
 make shop-install   # install and activate the plugin, build the administration
 make shop-admin     # rebuild the plugin's administration after a change
+make test-e2e       # browser tests against that shop
 make shop-down      # stop it and drop its data
 ```
 
