@@ -6,6 +6,17 @@
         margin: 16px 0;
     }
 
+    // 6.7 renders every sw-button as secondary, whatever its variant.
+    .mt-button.fib-audit-trail-entries__quick-filter[aria-pressed='true'] {
+        border-color: var(--color-interaction-primary-default);
+        background: var(--color-interaction-primary-default);
+        color: var(--color-static-white);
+
+        .mt-icon {
+            color: var(--color-static-white);
+        }
+    }
+
     &__record-filter {
         display: inline-flex;
         align-items: center;

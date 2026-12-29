@@ -1,5 +1,6 @@
 import template from './fib-audit-trail-settings.html.twig';
 import './fib-audit-trail-settings.scss';
+import { rethrowUnexpected } from '../../util/errors';
 import { SETTING_KEYS, errorsByKey, parseRetentionDays, selectOptions } from '../../util/settings';
 
 const { Component, Mixin } = Shopware;
@@ -56,9 +57,10 @@ Component.register('fib-audit-trail-settings', {
                 ]);
                 this.options = options;
                 this.settings = settings;
-            } catch {
+            } catch (error) {
                 // Without the saved values the form stays hidden, so it cannot overwrite them.
                 this.createNotificationError({ message: this.$tc('fib-audit-trail.settings.loadError') });
+                rethrowUnexpected(error);
             } finally {
                 this.isLoading = false;
             }
@@ -104,11 +106,12 @@ Component.register('fib-audit-trail-settings', {
                 this.isSaveSuccessful = true;
                 this.createNotificationSuccess({ message: this.$tc('fib-audit-trail.settings.saved') });
             } catch (error) {
-                if (error.response?.status === 400) {
+                if (error?.response?.status === 400) {
                     this.errors = errorsByKey(error.response.data?.errors);
                 }
 
                 this.createNotificationError({ message: this.$tc('fib-audit-trail.settings.saveError') });
+                rethrowUnexpected(error);
             } finally {
                 this.isLoading = false;
             }

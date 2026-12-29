@@ -1,12 +1,20 @@
 // The detail pages space their buttons differently (a wrapping span, a v-if sibling), so the gap
 // to the next control is owned here.
-.smart-bar__actions .fib-audit-trail-history-button {
+.sw-page .smart-bar__actions .fib-audit-trail-history-button {
     margin-right: 8px;
 
     + .sw-button,
+    + .mt-button,
     + .sw-button-group,
     + .sw-button-process,
     + .sw-tooltip--wrapper {
         margin-left: 0;
     }
+}
+
+// 6.7 renders an mt-button, which is small unless told otherwise; its neighbours are default-sized.
+.sw-page .smart-bar__actions .fib-audit-trail-history-button.mt-button {
+    min-height: 2.5rem;
+    padding-inline: var(--scale-size-16);
+    font-size: var(--font-size-xs);
 }

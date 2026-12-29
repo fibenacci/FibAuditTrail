@@ -1,15 +1,15 @@
 {% block fib_audit_trail_entries %}
-<sw-card-view class="fib-audit-trail-entries">
+<div class="fib-audit-trail-entries">
     {% block fib_audit_trail_entries_filter %}
     <sw-card
         position-identifier="fib-audit-trail-entries-filter"
         :title="$tc('fib-audit-trail.filter.title')"
+        :large="true"
     >
         <sw-simple-search-field
             class="fib-audit-trail-entries__search"
             :value="term"
             :placeholder="$tc('fib-audit-trail.filter.search')"
-            :aria-label="$tc('fib-audit-trail.filter.search')"
             @search-term-change="onSearchTerm"
         />
 
@@ -43,8 +43,8 @@
             <button
                 type="button"
                 class="fib-audit-trail-entries__record-filter-remove"
-                :aria-label="$tc('fib-audit-trail.filter.removeRecord', 0, { record: recordText })"
-                :title="$tc('fib-audit-trail.filter.removeRecord', 0, { record: recordText })"
+                :aria-label="$t('fib-audit-trail.filter.removeRecord', { record: recordText })"
+                :title="$t('fib-audit-trail.filter.removeRecord', { record: recordText })"
                 @click="removeRecordFilter"
             >
                 <sw-icon
@@ -213,7 +213,7 @@
                                     </div>
 
                                     <p v-if="details[rowKey(item)].total > details[rowKey(item)].entries.length && !details[rowKey(item)].isLoading">
-                                        {{ $tc('fib-audit-trail.entries.more', 0, {
+                                        {{ $t('fib-audit-trail.entries.more', {
                                             shown: details[rowKey(item)].entries.length,
                                             total: details[rowKey(item)].total,
                                         }) }}
@@ -237,5 +237,5 @@
         </template>
     </sw-card>
     {% endblock %}
-</sw-card-view>
+</div>
 {% endblock %}

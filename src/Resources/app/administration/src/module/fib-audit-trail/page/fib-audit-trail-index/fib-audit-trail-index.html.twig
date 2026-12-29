@@ -8,9 +8,12 @@
 
     {% block fib_audit_trail_index_content %}
     <template #content>
-        {% block fib_audit_trail_index_tabs %}
-        <sw-container>
-            <sw-tabs position-identifier="fib-audit-trail-tabs">
+        <sw-card-view>
+            {% block fib_audit_trail_index_tabs %}
+            <sw-tabs
+                :class="{ 'fib-audit-trail__tabs--wide': $route.name === 'fib.audit.trail.index.entries' }"
+                position-identifier="fib-audit-trail-tabs"
+            >
                 <sw-tabs-item
                     class="fib-audit-trail__tab-entries"
                     :route="{ name: 'fib.audit.trail.index.entries' }"
@@ -25,10 +28,10 @@
                     {{ $tc('fib-audit-trail.tabs.settings') }}
                 </sw-tabs-item>
             </sw-tabs>
-        </sw-container>
-        {% endblock %}
+            {% endblock %}
 
-        <router-view></router-view>
+            <router-view></router-view>
+        </sw-card-view>
     </template>
     {% endblock %}
 </sw-page>

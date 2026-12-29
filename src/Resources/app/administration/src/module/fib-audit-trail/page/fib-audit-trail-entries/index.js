@@ -1,6 +1,7 @@
 import template from './fib-audit-trail-entries.html.twig';
 import './fib-audit-trail-entries.scss';
 import { dayBoundary, startOfToday } from '../../util/date';
+import { rethrowUnexpected } from '../../util/errors';
 import {
     REQUEST_ACTIONS,
     buildFilters,
@@ -15,6 +16,7 @@ import {
     userOptionsCriteria,
 } from '../../util/entry-filters';
 import { detailName, detailRecord, rowDisplay } from '../../util/entry-format';
+import { currentUser } from '../../util/session';
 
 const { Component, Mixin } = Shopware;
 const { Criteria } = Shopware.Data;
@@ -70,7 +72,7 @@ Component.register('fib-audit-trail-entries', {
         },
 
         currentUser() {
-            return Shopware.State.get('session').currentUser;
+            return currentUser(Shopware);
         },
 
         entityOptions() {
@@ -115,14 +117,43 @@ Component.register('fib-audit-trail-entries', {
         this.loadUsers();
     },
 
+    mounted() {
+        // The fields render late and replace their inputs, so the names are set on every change.
+        this.inputObserver = new MutationObserver(() => this.nameInputs());
+        this.inputObserver.observe(this.$el, { childList: true, subtree: true });
+        this.nameInputs();
+    },
+
+    beforeUnmount() {
+        this.inputObserver?.disconnect();
+    },
+
     methods: {
+        // The search field and, on 6.7, the date pickers render an input without a name of its own.
+        nameInputs() {
+            const names = {
+                search: this.$tc('fib-audit-trail.filter.search'),
+                'filter-from': this.$tc('fib-audit-trail.filter.from'),
+                'filter-to': this.$tc('fib-audit-trail.filter.to'),
+            };
+
+            Object.entries(names).forEach(([hook, name]) => {
+                this.$el.querySelectorAll(`.fib-audit-trail-entries__${hook} input`).forEach((input) => {
+                    if (input.getAttribute('aria-label') !== name) {
+                        input.setAttribute('aria-label', name);
+                    }
+                });
+            });
+        },
+
         async loadUsers() {
             try {
                 const result = await this.entryRepository.search(userOptionsCriteria(Criteria));
 
                 this.users = userOptions(result.aggregations.users);
-            } catch {
+            } catch (error) {
                 this.createNotificationError({ message: this.$tc('fib-audit-trail.entries.loadError') });
+                rethrowUnexpected(error);
             }
         },
 
@@ -206,12 +237,14 @@ Component.register('fib-audit-trail-entries', {
                     this.record.label ??= recordLabel(this.record, this.entries);
                     this.record.pending = false;
                 }
-            } catch {
+            } catch (error) {
                 if (requestNumber === this.requestNumber) {
                     this.entries = [];
                     this.total = 0;
                     this.createNotificationError({ message: this.$tc('fib-audit-trail.entries.loadError') });
                 }
+
+                rethrowUnexpected(error);
             } finally {
                 if (requestNumber === this.requestNumber) {
                     this.isLoading = false;
@@ -302,9 +335,10 @@ Component.register('fib-audit-trail-entries', {
                 if (this.details[key]) {
                     this.details[key] = { isLoading: false, entries: [...result], total: result.total };
                 }
-            } catch {
+            } catch (error) {
                 delete this.details[key];
                 this.createNotificationError({ message: this.$tc('fib-audit-trail.entries.loadError') });
+                rethrowUnexpected(error);
             }
         },
     },
