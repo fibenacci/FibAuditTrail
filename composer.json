@@ -1,0 +1,43 @@
+{
+    "name": "fibenacci/audit-trail",
+    "description": "Configurable audit trail of administration activity: who changed what, when, and from what to what.",
+    "type": "shopware-platform-plugin",
+    "version": "0.1.0",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "fibenacci"
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "shopware/administration": "~6.6.10 || ~6.7.0",
+        "shopware/core": "~6.6.10 || ~6.7.0"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5 || ^11.5",
+        "friendsofphp/php-cs-fixer": "^3.64",
+        "phpstan/phpstan": "^2.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Fib\\AuditTrail\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Fib\\AuditTrail\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "shopware-plugin-class": "Fib\\AuditTrail\\FibAuditTrail",
+        "label": {
+            "de-DE": "Audit Trail",
+            "en-GB": "Audit Trail"
+        },
+        "description": {
+            "de-DE": "Konfigurierbares Protokoll der Aktivitäten in der Administration: wer hat wann was von welchem auf welchen Wert geändert.",
+            "en-GB": "Configurable audit trail of administration activity: who changed what, when, and from what to what."
+        }
+    }
+}
