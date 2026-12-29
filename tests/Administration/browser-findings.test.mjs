@@ -3,7 +3,7 @@ import { test } from 'node:test';
 
 const util = '../../src/Resources/app/administration/src/module/fib-audit-trail/util';
 const { pageSizeSteps, recordCaption, recordLabel } = await import(`${util}/entry-filters.js`);
-const { describeChanges, detailName, detailRecord, formatSettingValue, rowDisplay } = await import(`${util}/entry-format.js`);
+const { describeChanges, detailName, detailRecord, formatSettingValue, rowDisplay, toggleName } = await import(`${util}/entry-format.js`);
 const { parseRetentionDays } = await import(`${util}/settings.js`);
 
 const ID = 'a'.repeat(32);
@@ -106,4 +106,19 @@ test('only the value of a setting is reformatted', () => {
 
     assert.deepEqual([setting.old, setting.new], ['a', 'a, b']);
     assert.equal(describeChanges('updated', changes, 'product').rows[0].new, '["a","b"]');
+});
+
+test('a cut route parameter is marked, not listed as a parameter', () => {
+    const cut = describeChanges('called', { status: 204, note: 'abc', truncated: true });
+
+    assert.deepEqual(cut.rows.map(({ name }) => name), ['status', 'note']);
+    assert.equal(cut.truncated, true);
+    assert.equal(describeChanges('called', { status: 204 }).truncated, false);
+});
+
+test('each row toggle is named after its row', () => {
+    const product = { action: 'updated', rootEntityName: 'product', rootEntityId: ID, label: 'SW-1' };
+
+    assert.equal(toggleName(product, 'Details', '29.12., 09:18'), 'Details: product, SW-1, 29.12., 09:18');
+    assert.equal(toggleName({ action: 'login' }, 'Details', '29.12., 09:11'), 'Details: 29.12., 09:11');
 });

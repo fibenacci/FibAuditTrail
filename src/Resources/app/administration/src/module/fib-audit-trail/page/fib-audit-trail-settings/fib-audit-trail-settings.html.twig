@@ -98,9 +98,13 @@
                     :value="String(settings.retentionDays ?? '')"
                     @update:value="onRetentionInput"
                 />
-                <p class="fib-audit-trail-settings__hint">{{ $tc('fib-audit-trail.settings.retentionDaysHint') }}</p>
+                <p
+                    id="fib-audit-trail-retention-hint"
+                    class="fib-audit-trail-settings__hint"
+                >{{ $tc('fib-audit-trail.settings.retentionDaysHint') }}</p>
                 <p
                     v-if="errors.retentionDays"
+                    id="fib-audit-trail-retention-error"
                     class="fib-audit-trail-settings__error fib-audit-trail-settings__error--retention-days"
                     role="alert"
                 >{{ errors.retentionDays }}</p>

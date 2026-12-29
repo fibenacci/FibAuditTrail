@@ -15,7 +15,7 @@ import {
     userOptions,
     userOptionsCriteria,
 } from '../../util/entry-filters';
-import { detailName, detailRecord, rowDisplay } from '../../util/entry-format';
+import { detailName, detailRecord, rowDisplay, toggleName } from '../../util/entry-format';
 import { currentUser } from '../../util/session';
 
 const { Component, Mixin } = Shopware;
@@ -286,6 +286,7 @@ Component.register('fib-audit-trail-entries', {
 
         rowKey,
         rowDisplay,
+        toggleName,
         detailName,
         detailRecord,
 

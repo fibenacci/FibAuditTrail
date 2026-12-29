@@ -46,7 +46,36 @@ Component.register('fib-audit-trail-settings', {
         this.load();
     },
 
+    watch: {
+        'errors.retentionDays'() {
+            this.describeRetentionInput();
+        },
+
+        isLoading() {
+            this.describeRetentionInput();
+        },
+    },
+
     methods: {
+        // The field component offers no way to tie the hint and the error to its input.
+        describeRetentionInput() {
+            this.$nextTick(() => {
+                const input = this.$el?.querySelector?.('.fib-audit-trail-settings__retention-days input');
+
+                if (!input) {
+                    return;
+                }
+
+                const invalid = Boolean(this.errors.retentionDays);
+
+                input.setAttribute('aria-invalid', invalid ? 'true' : 'false');
+                input.setAttribute(
+                    'aria-describedby',
+                    invalid ? 'fib-audit-trail-retention-hint fib-audit-trail-retention-error' : 'fib-audit-trail-retention-hint',
+                );
+            });
+        },
+
         async load() {
             this.isLoading = true;
 

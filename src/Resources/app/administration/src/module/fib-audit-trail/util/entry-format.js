@@ -47,9 +47,10 @@ export function describeChanges(action, changes, entityName = null) {
     }
 
     if (action === 'called') {
-        const rows = Object.entries(changes ?? {}).map(([name, value]) => ({ name, value: formatValue(value) }));
+        const { truncated, ...parameters } = changes ?? {};
+        const rows = Object.entries(parameters).map(([name, value]) => ({ name, value: formatValue(value) }));
 
-        return { type: rows.length ? 'parameters' : 'none', rows };
+        return { type: rows.length ? 'parameters' : 'none', rows, truncated: truncated === true };
     }
 
     const rows = (Array.isArray(changes) ? changes : []).map((change) => {
@@ -81,6 +82,13 @@ function settingKey(entry) {
     const change = entry.changes.find(({ field }) => field === 'configuration_key');
 
     return change?.new ?? change?.old ?? null;
+}
+
+/** Tells the rows' toggles apart for a screen reader. */
+export function toggleName(entry, prefix, time) {
+    const { entity, label } = rowDisplay(entry);
+
+    return `${prefix}: ${[entity, label, time].filter(Boolean).join(', ')}`;
 }
 
 /** What a list row shows in its entity and record columns; empty values are null. */

@@ -33,7 +33,7 @@
             "entity": "Entity",
             "record": "Record",
             "count": "Entries",
-            "details": "Show details",
+            "details": "Details",
             "integration": "Integration",
             "noUser": "No user",
             "empty": "No entries found.",

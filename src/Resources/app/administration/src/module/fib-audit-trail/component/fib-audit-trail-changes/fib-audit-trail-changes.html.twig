@@ -53,6 +53,12 @@
             <dt>{{ row.name }}</dt>
             <dd>{{ row.value }}</dd>
         </template>
+        <dd
+            v-if="description.truncated"
+            class="fib-audit-trail-changes__truncated"
+        >
+            {{ $tc('fib-audit-trail.changes.truncated') }}
+        </dd>
     </dl>
 
     <p
