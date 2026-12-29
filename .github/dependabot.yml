@@ -24,6 +24,10 @@ updates:
       directory: /
       schedule:
           interval: monthly
+      # @eslint/js needs the eslint of its own major version.
+      groups:
+          eslint:
+              patterns: ['eslint', '@eslint/js']
       # Goes with the Playwright image in docker-compose.yml, so both are raised by hand.
       ignore:
           - dependency-name: '@playwright/test'
