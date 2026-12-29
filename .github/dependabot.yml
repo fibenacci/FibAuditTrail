@@ -8,11 +8,22 @@ updates:
       directory: /.docker
       schedule:
           interval: monthly
+      # A newer minor or major is another PHP, database or Shopware line: that is a decision, not an update.
+      ignore:
+          - dependency-name: '*'
+            update-types: ['version-update:semver-major', 'version-update:semver-minor']
     - package-ecosystem: docker-compose
       directory: /
       schedule:
           interval: monthly
+      # A newer minor or major is another PHP, database or Shopware line: that is a decision, not an update.
+      ignore:
+          - dependency-name: '*'
+            update-types: ['version-update:semver-major', 'version-update:semver-minor']
     - package-ecosystem: npm
       directory: /
       schedule:
           interval: monthly
+      # Goes with the Playwright image in docker-compose.yml, so both are raised by hand.
+      ignore:
+          - dependency-name: '@playwright/test'
