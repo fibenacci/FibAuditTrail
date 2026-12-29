@@ -23,7 +23,7 @@ services:
 
     # Runs the administration tests: `make test-admin`.
     node:
-        image: node:22.21.1-alpine3.22
+        image: node:26.3.0-alpine3.22
         profiles: [tools]
         working_dir: /app
         volumes:
