@@ -1,0 +1,56 @@
+.DEFAULT_GOAL := help
+RUN := docker compose run --rm php
+CS_FIXER := $(RUN) php-cs-fixer fix --config=.php-cs-fixer.dist.php --allow-risky=yes
+
+.PHONY: help build install shell phpstan cs-check cs-fix test test-integration test-admin lint shop-up shop-install shop-admin shop-down
+
+help: ## List the targets
+	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
+
+build: ## Build the PHP image
+	docker compose build php
+
+install: ## Install Shopware and the dev tools, another version with SHOPWARE_VERSION='~6.7.0'
+	$(RUN) install-shopware
+
+shell: ## Open a shell in the PHP container
+	$(RUN) bash
+
+phpstan: ## Run PHPStan
+	$(RUN) phpstan analyse -c phpstan.dist.neon --memory-limit=1G
+
+cs-check: ## Check the code style without changing files
+	$(CS_FIXER) --dry-run --diff
+
+cs-fix: ## Fix the code style
+	$(CS_FIXER)
+
+test: ## Run the unit tests
+	$(RUN) phpunit --testsuite unit
+
+test-integration: ## Run the integration tests in a fresh test database
+	docker compose up -d --wait mariadb
+	$(RUN) phpunit --testsuite integration
+
+test-admin: ## Run the administration tests
+	docker compose --profile tools run --rm node node --test "tests/Administration/*.test.mjs"
+
+lint: cs-check phpstan ## Run every static check
+
+SHOP_SERVICE ?= shopware
+SHOP := docker compose --profile shop exec -T $(SHOP_SERVICE)
+
+shop-up: ## Start a local Shopware with the plugin mounted (http://localhost:8892/admin, admin / shopware)
+	docker compose --profile shop up -d --wait $(SHOP_SERVICE)
+
+shop-install: ## Install and activate the plugin in the local Shopware, then build the administration
+	$(SHOP) bin/console plugin:refresh
+	$(SHOP) bin/console plugin:install --activate --clearCache FibAuditTrail
+	$(MAKE) shop-admin
+
+shop-admin: ## Rebuild the administration of the local Shopware after a change
+	$(SHOP) bash -c './bin/build-administration.sh'
+	$(SHOP) bin/console cache:clear
+
+shop-down: ## Stop the local Shopware and drop its data
+	docker compose --profile shop rm -sfv $(SHOP_SERVICE)

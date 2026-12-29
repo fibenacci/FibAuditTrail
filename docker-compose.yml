@@ -1,0 +1,73 @@
+services:
+    # A Shopware project with the plugin in custom/plugins, as in a real shop. `make install` fills /shop.
+    php:
+        build:
+            context: .docker
+        working_dir: /shop/custom/plugins/FibAuditTrail
+        environment:
+            SHOPWARE_VERSION: ${SHOPWARE_VERSION:-~6.6.10}
+            APP_URL: http://localhost
+            APP_SECRET: test-only-app-secret-not-for-production
+            DATABASE_URL: mysql://root@mariadb:3306/shopware
+            MAILER_DSN: 'null://null'
+            MESSENGER_TRANSPORT_DSN: 'in-memory://'
+            # The test database is installed anew on every run, so a change of the Shopware version needs nothing.
+            FORCE_INSTALL: '1'
+        volumes:
+            - shop:/shop
+            - .:/shop/custom/plugins/FibAuditTrail
+            - composer-cache:/tmp/composer/cache
+        # Every run compiles its own container: a kept one breaks when the test database is installed anew.
+        tmpfs:
+            - /shop/var/cache
+
+    # Runs the administration tests: `make test-admin`.
+    node:
+        image: node:22.21.1-alpine3.22
+        profiles: [tools]
+        working_dir: /app
+        volumes:
+            - .:/app:ro
+
+    mariadb:
+        image: mariadb:10.11
+        environment:
+            MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: '1'
+        tmpfs:
+            - /var/lib/mysql
+        healthcheck:
+            test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+            interval: 3s
+            timeout: 3s
+            retries: 40
+
+    # A complete Shopware to look at the administration module: `make shop-up`, then `make shop-install`.
+    shopware:
+        image: dockware/dev:6.6.10.6
+        profiles: [shop]
+        environment:
+            APP_URL: http://localhost:8892
+            XDEBUG_ENABLED: 0
+        ports:
+            - '127.0.0.1:8892:80'
+        volumes:
+            - ./src:/var/www/html/custom/plugins/FibAuditTrail/src
+            - ./composer.json:/var/www/html/custom/plugins/FibAuditTrail/composer.json:ro
+
+    # The same for Shopware 6.7: `make shop-up SHOP_SERVICE=shopware67`, and so on for the other shop targets.
+    # Its start-up changes the owner of every file below the web root, so the mount is not read-only.
+    shopware67:
+        image: dockware/shopware:6.7.9.0
+        profiles: [shop]
+        environment:
+            APP_URL: http://localhost:8893
+            XDEBUG_ENABLED: 0
+        ports:
+            - '127.0.0.1:8893:80'
+        volumes:
+            - ./src:/var/www/html/custom/plugins/FibAuditTrail/src
+            - ./composer.json:/var/www/html/custom/plugins/FibAuditTrail/composer.json
+
+volumes:
+    shop:
+    composer-cache:
