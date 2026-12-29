@@ -63,7 +63,7 @@ services:
     # The same for Shopware 6.7: `make shop-up SHOP_SERVICE=shopware67`, and so on for the other shop targets.
     # Its start-up changes the owner of every file below the web root, so the mount is not read-only.
     shopware67:
-        image: dockware/shopware:6.7.9.0
+        image: dockware/shopware:6.7.17.0
         profiles: [shop]
         environment:
             APP_URL: http://localhost:8893
