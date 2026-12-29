@@ -40,6 +40,16 @@ final class ValueMask
     }
 
     /**
+     * Compared like credential words: the setting is free text and the API shows camelCase names.
+     *
+     * @param list<string> $names
+     */
+    public static function isNamed(string $name, array $names): bool
+    {
+        return in_array(self::simplify($name), array_map(self::simplify(...), $names), true);
+    }
+
+    /**
      * Masks credential keys and the given field names at any depth of an array or JSON document.
      * A value with nothing to mask is returned as it came in.
      *
@@ -101,6 +111,6 @@ final class ValueMask
      */
     private static function simplify(string $name): string
     {
-        return str_replace('_', '', strtolower($name));
+        return str_replace('_', '', strtolower(trim($name)));
     }
 }

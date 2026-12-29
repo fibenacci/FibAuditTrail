@@ -164,9 +164,16 @@ final class RequestSubscriber implements EventSubscriberInterface
             \ARRAY_FILTER_USE_KEY,
         );
 
-        return array_map(
-            static fn (mixed $value): mixed => is_string($value) ? mb_substr($value, 0, self::MAX_LENGTH) : $value,
-            ValueMask::inArray($parameters, $this->settings->getNamesOnlyFields()),
-        );
+        $truncated = false;
+        $parameters = ValueMask::inArray($parameters, $this->settings->getNamesOnlyFields());
+
+        foreach ($parameters as $name => $value) {
+            if (is_string($value) && mb_strlen($value) > self::MAX_LENGTH) {
+                $parameters[$name] = mb_substr($value, 0, self::MAX_LENGTH);
+                $truncated = true;
+            }
+        }
+
+        return $truncated ? [...$parameters, 'truncated' => true] : $parameters;
     }
 }

@@ -21,6 +21,7 @@ use Fib\AuditTrail\Subscriber\EntityWriteSubscriber;
 use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Shopware\Core\Content\Test\Product\ProductBuilder;
+use Shopware\Core\Defaults;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Api\Context\SalesChannelApiSource;
 use Shopware\Core\Framework\Context;
@@ -28,6 +29,7 @@ use Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry;
 use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Indexing\EntityIndexerRegistry;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
+use Shopware\Core\Framework\DataAbstractionLayer\Search\Filter\EqualsFilter;
 use Shopware\Core\Framework\ShopwareHttpException;
 use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
@@ -288,6 +290,126 @@ final class EntityWriteRecordingTest extends IntegrationTestCase
         self::assertCount(1, $entries);
         self::assertSame([['field' => 'first_name']], $entries[0]->getChanges());
         self::assertSame('c-4711', $entries[0]->getLabel());
+    }
+
+    public function testAssignmentOfAnEntityRecordedWithoutValuesCarriesNone(): void
+    {
+        $ids = new IdsCollection();
+        /** @var array<string, mixed> $customer */
+        $customer = (new CustomerBuilder($ids, 'c-4711'))->build();
+        $this->repository('customer')->create([$customer], $this->system());
+        $this->repository('tag')->create([['id' => $ids->get('tag'), 'name' => 'audit']], $this->system());
+        $this->setting('recordedEntities', ['tag']);
+        $this->createUser();
+        $this->startAdminRequest();
+
+        $this->repository('tag')->update(
+            [['id' => $ids->get('tag'), 'customers' => [['id' => $ids->get('c-4711')]]]],
+            $this->userContext(),
+        );
+
+        $entries = $this->entries('entityName', 'customer_tag');
+
+        self::assertCount(1, $entries);
+        self::assertSame('tag', $entries[0]->getRootEntityName());
+        // The tag's own ID is the root's and therefore not listed.
+        self::assertSame(['customer_id' => ['field' => 'customer_id']], $this->changes($entries[0]));
+    }
+
+    public function testDeleteRecordsTheTranslationsTheDatabaseRemoves(): void
+    {
+        $german = $this->repository('language')->searchIds(
+            (new Criteria())->addFilter(new EqualsFilter('locale.code', 'de-DE')),
+            $this->system(),
+        )->firstId();
+        self::assertNotNull($german);
+        $id = Uuid::randomHex();
+        $this->repository('product_manufacturer')->create([[
+            'id' => $id,
+            'translations' => [
+                Defaults::LANGUAGE_SYSTEM => ['name' => 'Acme', 'description' => 'hidden'],
+                $german => ['name' => 'Acme DE'],
+            ],
+        ]], $this->system());
+        $this->setting('namesOnlyFields', ['description']);
+        $this->createUser();
+        $this->startAdminRequest();
+
+        $this->repository('product_manufacturer')->delete([['id' => $id]], $this->userContext());
+
+        $names = [];
+
+        foreach ($this->entries('rootEntityId', $id) as $entry) {
+            self::assertSame('deleted', $entry->getAction());
+
+            if ($entry->getEntityName() !== 'product_manufacturer_translation') {
+                continue;
+            }
+
+            $changes = $this->changes($entry);
+            self::assertIsString($changes['language_id']['old']);
+            $names[$changes['language_id']['old']] = $changes['name']['old'];
+
+            if ($changes['language_id']['old'] === Defaults::LANGUAGE_SYSTEM) {
+                self::assertSame(['field' => 'description'], $changes['description']);
+            }
+        }
+
+        self::assertEquals([Defaults::LANGUAGE_SYSTEM => 'Acme', $german => 'Acme DE'], $names);
+    }
+
+    public function testDeleteRecordsTheSubtreeTheDatabaseRemoves(): void
+    {
+        $parentId = Uuid::randomHex();
+        $childId = Uuid::randomHex();
+        $categories = $this->repository('category');
+        $categories->create([['id' => $parentId, 'name' => 'Cases']], $this->system());
+        $categories->create([['id' => $childId, 'parentId' => $parentId, 'name' => 'Towers']], $this->system());
+        $this->createUser();
+        $this->startAdminRequest();
+
+        $categories->delete([['id' => $parentId]], $this->userContext());
+
+        self::assertSame('Towers', $this->entriesByAction('category', $childId)['deleted']->getLabel());
+        $translations = $this->entries('entityId', $childId . '-' . Defaults::LANGUAGE_SYSTEM);
+        self::assertCount(1, $translations);
+        self::assertSame('Towers', $this->changes($translations[0])['name']['old']);
+    }
+
+    public function testDeleteLeavesOutAssignmentsAndTheSearchIndex(): void
+    {
+        $ids = new IdsCollection();
+        /** @var array<string, mixed> $product */
+        $product = (new ProductBuilder($ids, 'p1'))->price(10)->prices('rule', 9)->build();
+        $this->repository('product')->create([$product], $this->system());
+        $productId = $ids->get('p1');
+        $categories = $this->repository('category');
+        $categories->create([['id' => $ids->get('category'), 'name' => 'Audit']], $this->system());
+        $this->repository('product')->update(
+            [['id' => $productId, 'categories' => [['id' => $ids->get('category')]]]],
+            $this->system(),
+        );
+        $this->repository('product_search_keyword')->create([[
+            'productId' => $productId,
+            'languageId' => Defaults::LANGUAGE_SYSTEM,
+            'keyword' => 'audit',
+            'ranking' => 1,
+        ]], $this->system());
+        $this->createUser();
+        $this->startAdminRequest();
+
+        $this->repository('product')->delete([['id' => $productId]], $this->userContext());
+
+        $entities = array_map(
+            static fn (AuditTrailEntryEntity $entry): string => (string) $entry->getEntityName(),
+            $this->entriesOfUser(),
+        );
+
+        self::assertContains('product', $entities);
+        self::assertContains('product_translation', $entities);
+        self::assertContains('product_price', $entities);
+        self::assertNotContains('product_category', $entities);
+        self::assertNotContains('product_search_keyword', $entities);
     }
 
     public function testPartialJsonUpdateRecordsTheColumn(): void

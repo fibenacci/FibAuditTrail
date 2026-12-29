@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Fib\AuditTrail\Service\Recording;
 
+use Doctrine\DBAL\Exception\TableNotFoundException;
+use Throwable;
+
 /**
  * State shared by everything one Admin API request writes. Lives on the request, so nothing leaks into
  * the next one.
@@ -25,9 +28,24 @@ final class Operation
      */
     public array $userNames = [];
 
-    public bool $missingTableLogged = false;
+    private bool $missingTableLogged = false;
 
     public function __construct(public readonly string $id)
     {
+    }
+
+    /**
+     * A missing table is reported once per request, not once per entry.
+     */
+    public function isRepeatedFailure(Throwable $throwable): bool
+    {
+        if (!$throwable instanceof TableNotFoundException) {
+            return false;
+        }
+
+        $repeated = $this->missingTableLogged;
+        $this->missingTableLogged = true;
+
+        return $repeated;
     }
 }

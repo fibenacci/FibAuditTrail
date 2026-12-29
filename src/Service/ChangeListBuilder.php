@@ -46,7 +46,7 @@ final class ChangeListBuilder
     ): array {
         $owners = [$entityName, $rootEntityName];
         $namesOnly = array_intersect($this->settings->getNamesOnlyEntities(), $owners) !== [];
-        $changes = $this->buildWithValues(
+        $changes = $this->fieldChanges(
             $entityName,
             $entityId,
             $action,
@@ -56,11 +56,11 @@ final class ChangeListBuilder
             $this->settings->getNamesOnlyFields(),
         );
 
-        if (!$namesOnly) {
-            return $changes;
+        if ($namesOnly) {
+            $changes = array_map(static fn (array $change): array => ['field' => $change['field']], $changes);
         }
 
-        return array_map(static fn (array $change): array => ['field' => $change['field']], $changes);
+        return $this->withSalesChannel($entityName, $action, $before, $payload, $changes);
     }
 
     /**
@@ -86,6 +86,49 @@ final class ChangeListBuilder
         array $passwordFields = [],
         array $namesOnlyFields = [],
     ): array {
+        $changes = $this->fieldChanges(
+            $entityName,
+            $entityId,
+            $action,
+            $before,
+            $payload,
+            $passwordFields,
+            $namesOnlyFields,
+        );
+
+        return $this->withSalesChannel($entityName, $action, $before, $payload, $changes);
+    }
+
+    /**
+     * @param list<Change> $changes
+     *
+     * @return list<string> in the order of the list
+     */
+    public function fieldNames(array $changes): array
+    {
+        return array_column($changes, 'field');
+    }
+
+    /**
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $payload
+     * @param list<string> $passwordFields
+     * @param list<string> $namesOnlyFields
+     *
+     * @return list<Change>
+     *
+     * @throws InvalidArgumentException
+     * @throws JsonException
+     */
+    private function fieldChanges(
+        string $entityName,
+        string $entityId,
+        AuditAction $action,
+        array $before,
+        array $payload,
+        array $passwordFields,
+        array $namesOnlyFields,
+    ): array {
         if ($entityName === 'system_config') {
             $before = $this->unwrapSetting($before);
             $payload = $this->unwrapSetting($payload);
@@ -108,13 +151,49 @@ final class ChangeListBuilder
     }
 
     /**
+     * A channel's setting reads like the global one without its sales channel, so that ID is always
+     * listed with its value. It does not make an unchanged setting an update.
+     *
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $payload
      * @param list<Change> $changes
      *
-     * @return list<string> in the order of the list
+     * @return list<Change>
+     *
+     * @throws JsonException
      */
-    public function fieldNames(array $changes): array
-    {
-        return array_column($changes, 'field');
+    private function withSalesChannel(
+        string $entityName,
+        AuditAction $action,
+        array $before,
+        array $payload,
+        array $changes,
+    ): array {
+        $field = 'sales_channel_id';
+        $old = $before[$field] ?? null;
+        $new = array_key_exists($field, $payload) ? $payload[$field] : $old;
+
+        if ($entityName !== 'system_config' || ($old === null && $new === null)) {
+            return $changes;
+        }
+
+        if ($action === AuditAction::Updated && $changes === []) {
+            return [];
+        }
+
+        $change = ['field' => $field];
+
+        if ($action !== AuditAction::Created) {
+            $change['old'] = StorageValue::readable($field, $old);
+        }
+
+        if ($action !== AuditAction::Deleted) {
+            $change['new'] = StorageValue::readable($field, $new);
+        }
+
+        $others = array_filter($changes, static fn (array $other): bool => $other['field'] !== $field);
+
+        return [...array_values($others), $change];
     }
 
     /**
@@ -244,7 +323,7 @@ final class ChangeListBuilder
      */
     private function isMasked(string $field, array $namesOnlyFields, array $passwordFields): bool
     {
-        return in_array($field, $namesOnlyFields, true)
+        return ValueMask::isNamed($field, $namesOnlyFields)
             || in_array($field, $passwordFields, true)
             || ValueMask::isCredential($field);
     }

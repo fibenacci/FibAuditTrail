@@ -6,6 +6,7 @@ namespace Fib\AuditTrail\Service\Recording;
 
 use Fib\AuditTrail\Service\AuditAction;
 use JsonException;
+use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\CascadeDeleteCommand;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\ChangeSetAware;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\DeleteCommand;
 use Shopware\Core\Framework\DataAbstractionLayer\Write\Command\InsertCommand;
@@ -36,8 +37,12 @@ final class RowCollector
         $rows = [];
 
         foreach ($commands as $command) {
-            // Invalid commands are not executed, such as the DAL's notes of database cascades.
-            if (!$command->isValid() || $command->isFailed()) {
+            // Invalid commands are not executed; of the database cascades only those with a stored row count.
+            $executed = $command instanceof CascadeDeleteCommand
+                ? (bool) $command->getChangeSet()?->getBefore(null)
+                : $command->isValid();
+
+            if (!$executed || $command->isFailed()) {
                 continue;
             }
 

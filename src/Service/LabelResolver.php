@@ -68,7 +68,7 @@ final class LabelResolver
         $properties = [];
 
         foreach (self::CANDIDATES as $column => $property) {
-            if (!in_array($column, $hidden, true) && $fields->get($property) !== null) {
+            if (!ValueMask::isNamed($column, $hidden) && $fields->get($property) !== null) {
                 $properties[] = $property;
             }
         }

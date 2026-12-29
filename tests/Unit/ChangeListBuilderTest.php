@@ -193,6 +193,24 @@ final class ChangeListBuilderTest extends TestCase
         self::assertSame([['field' => 'label']], $dependant);
     }
 
+    public function testNamesOnlyFieldsMatchWhateverTheSpelling(): void
+    {
+        $changes = $this->builder([], ['productNumber', 'Ean', ' first_name ', 'additionalAddressLine1'])->build(
+            'product',
+            self::ENTITY_ID,
+            AuditAction::Updated,
+            ['product_number' => '1', 'ean' => '1', 'first_name' => 'a', 'additional_address_line1' => 'a'],
+            ['product_number' => '2', 'ean' => '2', 'first_name' => 'b', 'additional_address_line1' => 'b'],
+        );
+
+        self::assertSame([
+            ['field' => 'product_number'],
+            ['field' => 'ean'],
+            ['field' => 'first_name'],
+            ['field' => 'additional_address_line1'],
+        ], $changes);
+    }
+
     public function testCredentialFieldsAreMaskedWhateverTheSettings(): void
     {
         $fields = [

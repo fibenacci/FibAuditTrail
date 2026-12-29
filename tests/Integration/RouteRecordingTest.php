@@ -60,6 +60,19 @@ final class RouteRecordingTest extends IntegrationTestCase
         self::assertNull($previewEntries[0]->getLabel());
     }
 
+    public function testCallRejectedBeforeAuthenticationRecordsNothing(): void
+    {
+        $this->setting('recordedRoutes', [self::PREVIEW_ROUTE]);
+        $path = '/api/_action/number-range/preview-pattern/product';
+
+        $anonymous = $this->send('GET', $path, []);
+        $forged = $this->send('GET', $path, [], 'not-a-token');
+
+        self::assertSame(401, $anonymous->getStatusCode());
+        self::assertSame(401, $forged->getStatusCode());
+        self::assertSame([], $this->entries('action', 'called'));
+    }
+
     public function testOtherRouteRecordsNothing(): void
     {
         $this->setting('recordedRoutes', [self::TRANSITION_ROUTE]);

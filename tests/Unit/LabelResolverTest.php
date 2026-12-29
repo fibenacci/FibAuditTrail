@@ -39,6 +39,17 @@ final class LabelResolverTest extends TestCase
         self::assertSame(['name'], $requested);
     }
 
+    public function testMaskedFieldIsNeverTheLabelWhateverItsSpelling(): void
+    {
+        $requested = null;
+        $resolver = $this->resolver([' ProductNumber '], $requested);
+
+        $labels = $resolver->resolve(new Operation('one'), 'thing', [self::ID]);
+
+        self::assertSame([self::ID => 'Visible name'], $labels);
+        self::assertSame(['name'], $requested);
+    }
+
     public function testNoLabelWhenEveryCandidateIsMasked(): void
     {
         $requested = null;

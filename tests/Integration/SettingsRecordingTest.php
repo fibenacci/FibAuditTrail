@@ -9,8 +9,10 @@ use Fib\AuditTrail\Core\Content\AuditTrailEntry\AuditTrailEntryEntity;
 use Fib\AuditTrail\Service\DefaultSettings;
 use Shopware\Core\Framework\Api\Context\AdminApiSource;
 use Shopware\Core\Framework\Context;
+use Shopware\Core\Framework\Uuid\Uuid;
 use Shopware\Core\PlatformRequest;
 use Shopware\Core\System\SystemConfig\SystemConfigService;
+use Shopware\Core\Test\TestDefaults;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -74,6 +76,61 @@ final class SettingsRecordingTest extends IntegrationTestCase
         );
 
         self::assertCount($before, $this->settingEntries(), 'reset drops what is pending');
+    }
+
+    public function testChannelSettingNamesItsSalesChannel(): void
+    {
+        $this->createUser();
+        $this->startAdminRequestOf(new AdminApiSource($this->userId));
+        $key = 'Acme.config.channel';
+        $channel = TestDefaults::SALES_CHANNEL;
+
+        $this->config()->set($key, 'a', $channel);
+        $this->config()->set($key, 'b', $channel);
+        $this->config()->set($key, 'b', $channel);
+        $this->config()->set($key, null, $channel);
+
+        $changes = [];
+
+        foreach ($this->settingEntries() as $entry) {
+            $changes[(string) $entry->getAction()] = $this->changes($entry)['sales_channel_id'] ?? null;
+        }
+
+        ksort($changes);
+
+        self::assertCount(3, $this->settingEntries());
+        self::assertSame([
+            'created' => ['field' => 'sales_channel_id', 'new' => $channel],
+            'deleted' => ['field' => 'sales_channel_id', 'old' => $channel],
+            'updated' => ['field' => 'sales_channel_id', 'old' => $channel, 'new' => $channel],
+        ], $changes);
+    }
+
+    public function testTrailSettingChangedByAnUnselectedIntegrationIsRecorded(): void
+    {
+        $integrationId = Uuid::randomHex();
+        $this->startAdminRequestOf(new AdminApiSource(null, $integrationId));
+
+        $this->config()->setMultiple([self::KEY => false, 'core.basicInformation.shopName' => 'Not recorded']);
+
+        $entries = $this->settingEntries();
+
+        self::assertCount(1, $entries);
+        self::assertSame(self::KEY, $entries[0]->getLabel());
+        self::assertSame($integrationId, $entries[0]->getIntegrationId());
+        self::assertSame(
+            [['field' => 'configuration_value', 'old' => true, 'new' => false]],
+            $entries[0]->getChanges(),
+        );
+    }
+
+    private function startAdminRequestOf(AdminApiSource $source): void
+    {
+        $this->startAdminRequest('api.action.core.save.system-config');
+        $this->request()->attributes->set(
+            PlatformRequest::ATTRIBUTE_CONTEXT_OBJECT,
+            Context::createDefaultContext($source),
+        );
     }
 
     private function failInAdminRequest(): void

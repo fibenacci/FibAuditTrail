@@ -79,7 +79,7 @@ final class EntryRecorder
 
             $this->store($this->withLabels($entries, $operation), $actor, $operation);
         } catch (Throwable $throwable) {
-            if ($this->isRepeated($throwable, $operation)) {
+            if ($operation->isRepeatedFailure($throwable)) {
                 return;
             }
 
@@ -112,7 +112,7 @@ final class EntryRecorder
                 'changes' => $changes === null ? null : json_encode($changes, \JSON_THROW_ON_ERROR),
             ]);
         } catch (Throwable $throwable) {
-            if (!$this->isRepeated($throwable, $operation)) {
+            if (!$operation->isRepeatedFailure($throwable)) {
                 $this->logRouteFailure($routeName, $throwable);
             }
         }
@@ -293,12 +293,21 @@ final class EntryRecorder
     {
         $common = $this->commonColumns($actor, $operation);
 
-        // One transaction for the lot spares a commit per entry.
-        $this->connection->transactional(function (Connection $connection) use ($entries, $common): void {
+        $insert = function (Connection $connection) use ($entries, $common): void {
             foreach ($entries as $entry) {
                 $this->insert($connection, $entry, $common);
             }
-        });
+        };
+
+        // Nested without savepoints, a failed insert would mark the caller's transaction rollback-only.
+        if ($this->connection->isTransactionActive()) {
+            $insert($this->connection);
+
+            return;
+        }
+
+        // One transaction for the lot spares a commit per entry.
+        $this->connection->transactional($insert);
     }
 
     /**
@@ -337,21 +346,6 @@ final class EntryRecorder
         } catch (Throwable $throwable) {
             $this->logFailure($entry['entity_name'], $entry['entity_id'], $throwable);
         }
-    }
-
-    /**
-     * A missing table is reported once per request, not once per entry.
-     */
-    private function isRepeated(Throwable $throwable, Operation $operation): bool
-    {
-        if (!$throwable instanceof TableNotFoundException) {
-            return false;
-        }
-
-        $repeated = $operation->missingTableLogged;
-        $operation->missingTableLogged = true;
-
-        return $repeated;
     }
 
     private function userName(?string $userId, Operation $operation): ?string

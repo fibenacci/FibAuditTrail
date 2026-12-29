@@ -95,11 +95,12 @@ final class EntityWriteSubscriber implements EventSubscriberInterface
     private function recordedCommands(array $commands, Actor $actor): array
     {
         $recorded = $actor->selected ? $this->settings->getRecordedEntities() : [];
+        $deleted = $this->deletedEntities($commands);
         $tracked = [];
         $paths = [];
 
         foreach ($commands as $command) {
-            if ($command instanceof CascadeDeleteCommand || $this->isDraft($command)) {
+            if ($this->isDraft($command)) {
                 continue;
             }
 
@@ -110,12 +111,31 @@ final class EntityWriteSubscriber implements EventSubscriberInterface
                 $paths[$entityName] = $this->pathOf($entityName, $recorded);
             }
 
-            if ($this->isTracked($entityName, $paths[$entityName])) {
+            if ($this->isTracked($command, $paths[$entityName], $deleted)) {
                 $tracked[] = $command;
             }
         }
 
         return [$tracked, $paths];
+    }
+
+    /**
+     * @param array<WriteCommand> $commands
+     *
+     * @return list<string>
+     */
+    private function deletedEntities(array $commands): array
+    {
+        $deletes = array_filter(
+            $commands,
+            static fn (WriteCommand $command): bool => $command instanceof DeleteCommand
+                && !$command instanceof CascadeDeleteCommand,
+        );
+
+        return array_values(array_unique(array_map(
+            static fn (WriteCommand $command): string => $command->getEntityName(),
+            $deletes,
+        )));
     }
 
     /**
@@ -130,12 +150,18 @@ final class EntityWriteSubscriber implements EventSubscriberInterface
 
     /**
      * Settings are followed regardless of the list: whether a row is one of this plugin's shows later.
+     * A cascade is no write of its own; it counts when the database removes the row with a deleted record.
      *
      * @param Path|null $path
+     * @param list<string> $deleted
      */
-    private function isTracked(string $entityName, ?array $path): bool
+    private function isTracked(WriteCommand $command, ?array $path, array $deleted): bool
     {
-        return $path !== null || $entityName === SystemConfigDefinition::ENTITY_NAME;
+        if ($command instanceof CascadeDeleteCommand) {
+            return $path !== null && $this->tree->isRemovedWith($path, $deleted);
+        }
+
+        return $path !== null || $command->getEntityName() === SystemConfigDefinition::ENTITY_NAME;
     }
 
     /**

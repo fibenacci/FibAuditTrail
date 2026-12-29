@@ -46,7 +46,7 @@ final class RequestSubscriberTest extends TestCase
             self::callback(static function (array $row): bool {
                 self::assertIsString($row['changes']);
                 self::assertSame(
-                    ['apiToken' => '***', 'name' => str_repeat('a', 255), 'status' => 500],
+                    ['apiToken' => '***', 'name' => str_repeat('a', 255), 'truncated' => true, 'status' => 500],
                     json_decode($row['changes'], true),
                 );
 

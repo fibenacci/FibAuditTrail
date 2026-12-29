@@ -32,6 +32,11 @@ final class EntityTree
      */
     public const NEVER_RECORDED = ['user_config', 'notification', 'fib_audit_trail_entry'];
 
+    /**
+     * Rebuilt by the shop from the record itself, so their removal says nothing.
+     */
+    private const DERIVED = ['product_search_keyword'];
+
     public function __construct(private readonly DefinitionInstanceRegistry $registry)
     {
     }
@@ -56,6 +61,23 @@ final class EntityTree
         }
 
         return null;
+    }
+
+    /**
+     * Whether a row the database removes by cascade goes down with one of the deleted records: its
+     * translations and child entities, or records of the same entity below it. Assignments are left out,
+     * their number grows with the catalogue rather than with the record.
+     *
+     * @param Path $path
+     * @param list<string> $deleted entities the write deletes itself
+     */
+    public function isRemovedWith(array $path, array $deleted): bool
+    {
+        $entityName = $path[0]['entity'];
+
+        return !in_array($entityName, self::DERIVED, true)
+            && !$this->registry->getByEntityName($entityName) instanceof MappingEntityDefinition
+            && array_intersect(array_column($path, 'entity'), $deleted) !== [];
     }
 
     /**
