@@ -17,6 +17,7 @@
     "require-dev": {
         "phpunit/phpunit": "^10.5 || ^11.5",
         "friendsofphp/php-cs-fixer": "^3.64",
+        "phpmd/phpmd": "^2.15",
         "phpstan/phpstan": "^2.2"
     },
     "autoload": {

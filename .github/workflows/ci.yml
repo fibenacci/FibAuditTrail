@@ -14,6 +14,17 @@ concurrency:
     cancel-in-progress: true
 
 jobs:
+    configuration:
+        name: Configuration
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: composer.json, workflows, Dockerfile, install script, compose file
+              run: make validate
+
     code-style:
         name: Code style
         runs-on: ubuntu-24.04
@@ -28,6 +39,8 @@ jobs:
               run: docker compose run --rm php install-shopware
             - name: php-cs-fixer
               run: make cs-check
+            - name: PHPMD
+              run: make phpmd
 
     administration:
         name: Administration
@@ -39,6 +52,33 @@ jobs:
                   persist-credentials: false
             - name: Administration tests
               run: make test-admin
+            - name: ESLint
+              run: make lint-admin
+
+    administration-build:
+        name: Administration build ${{ matrix.shopware }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 30
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - shopware: '6.6'
+                      service: shopware
+                    - shopware: '6.7'
+                      service: shopware67
+        env:
+            SHOP_SERVICE: ${{ matrix.service }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Start the shop
+              run: make shop-up
+            - name: Install the plugin and build its administration
+              run: make shop-install
+            - name: The build wrote a bundle
+              run: find src/Resources/public/administration -name '*.js' -size +1k | grep -q .
 
     shopware:
         name: Shopware ${{ matrix.shopware }}

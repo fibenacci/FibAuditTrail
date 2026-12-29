@@ -2,7 +2,7 @@
 RUN := docker compose run --rm php
 CS_FIXER := $(RUN) php-cs-fixer fix --config=.php-cs-fixer.dist.php --allow-risky=yes
 
-.PHONY: help build install shell phpstan cs-check cs-fix test test-integration test-admin lint shop-up shop-install shop-admin shop-down
+.PHONY: help build install shell phpstan phpmd cs-check cs-fix test test-integration test-admin lint-admin validate lint shop-up shop-install shop-admin shop-down
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -18,6 +18,9 @@ shell: ## Open a shell in the PHP container
 
 phpstan: ## Run PHPStan
 	$(RUN) phpstan analyse -c phpstan.dist.neon --memory-limit=1G
+
+phpmd: ## Run PHPMD
+	$(RUN) phpmd src text phpmd.xml.dist
 
 cs-check: ## Check the code style without changing files
 	$(CS_FIXER) --dry-run --diff
@@ -35,7 +38,18 @@ test-integration: ## Run the integration tests in a fresh test database
 test-admin: ## Run the administration tests
 	docker compose --profile tools run --rm node node --test "tests/Administration/*.test.mjs"
 
-lint: cs-check phpstan ## Run every static check
+# The node service mounts the sources read-only, so the dev tools go to /node_modules, where Node looks last.
+lint-admin: ## Lint the administration sources and their tests
+	docker compose --profile tools run --rm node sh -c 'cp package.json package-lock.json / && npm ci --prefix / --no-audit --no-fund --loglevel=error && /node_modules/.bin/eslint .'
+
+validate: ## Check composer.json, the workflows, the Dockerfile, the install script and the compose file
+	docker run --rm -v "$(CURDIR):/app:ro" -w /app composer:2.11.4 validate --strict --no-check-version
+	docker run --rm -v "$(CURDIR):/repo:ro" -w /repo rhysd/actionlint:1.7.12 -color
+	docker run --rm -i hadolint/hadolint:v2.12.0 < .docker/Dockerfile
+	docker run --rm -v "$(CURDIR):/mnt:ro" koalaman/shellcheck:v0.10.0 .docker/install-shopware.sh
+	docker compose --profile tools --profile shop config --quiet
+
+lint: cs-check phpstan phpmd ## Run every static PHP check
 
 SHOP_SERVICE ?= shopware
 SHOP := docker compose --profile shop exec -T $(SHOP_SERVICE)

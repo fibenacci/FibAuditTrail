@@ -4,3 +4,4 @@
 /src/Resources/public/administration/
 /.php-cs-fixer.cache
 /var/
+/node_modules/
