@@ -29,6 +29,14 @@ services:
         volumes:
             - .:/app:ro
 
+    # Runs the browser tests against a test shop: `make test-e2e`. Traces of failed tests go to var/e2e.
+    playwright:
+        image: mcr.microsoft.com/playwright:v1.66.1-noble
+        profiles: [tools]
+        working_dir: /app
+        volumes:
+            - .:/app
+
     mariadb:
         image: mariadb:10.11.20
         environment:

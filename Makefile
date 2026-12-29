@@ -2,7 +2,7 @@
 RUN := docker compose run --rm php
 CS_FIXER := $(RUN) php-cs-fixer fix --config=.php-cs-fixer.dist.php --allow-risky=yes
 
-.PHONY: help build install shell phpstan phpmd cs-check cs-fix test test-integration test-admin lint-admin validate lint shop-up shop-install shop-admin shop-down
+.PHONY: help build install shell phpstan phpmd cs-check cs-fix test test-integration test-admin test-e2e lint-admin validate lint shop-up shop-install shop-admin shop-down
 
 help: ## List the targets
 	@grep -E '^[a-z-]+:.*##' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "%-18s %s\n", $$1, $$2}'
@@ -66,6 +66,9 @@ shop-install: ## Install and activate the plugin in the local Shopware, then bui
 shop-admin: ## Rebuild the plugin's administration in the local Shopware after a change
 	docker compose --profile shop exec -T -e SHOPWARE_ADMIN_BUILD_ONLY_EXTENSIONS=1 -e SHOPWARE_ADMIN_SKIP_SOURCEMAP_GENERATION=1 $(SHOP_SERVICE) bash -c './bin/build-administration.sh'
 	$(SHOP) bin/console cache:clear
+
+test-e2e: ## Run the browser tests against the local Shopware, after shop-up and shop-install
+	docker compose --profile shop --profile tools run --rm -e CI -e SHOP_URL=http://$(SHOP_SERVICE) playwright sh -c 'cp package.json package-lock.json / && npm ci --prefix / --no-audit --no-fund --loglevel=error && /node_modules/.bin/playwright test'
 
 shop-down: ## Stop the local Shopware and drop its data
 	docker compose --profile shop rm -sfv $(SHOP_SERVICE)
