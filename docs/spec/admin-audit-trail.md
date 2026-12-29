@@ -353,3 +353,7 @@ flowchart TB
 - **Shopware 6.7.** Checked by hand in the browser on 6.7.9 with a user in UTC. The date
   filters with a user in another time zone and the history action on an order are
   unchecked there.
+- **Paging in the browser.** Previous / next, the page size and the user filter loading on
+  first open were checked by hand on 6.7.9 only; on 6.6 they are covered by the
+  administration tests alone. Unchecked on both: the page size returning to page 1 from a
+  later page, and the numbered names of the row toggles.
