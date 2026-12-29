@@ -1,0 +1,72 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches:
+            - main
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    code-style:
+        name: Code style
+        runs-on: ubuntu-24.04
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Build the PHP image
+              run: docker compose build php
+            - name: Install dependencies
+              run: docker compose run --rm php install-shopware
+            - name: php-cs-fixer
+              run: make cs-check
+
+    administration:
+        name: Administration
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Administration tests
+              run: make test-admin
+
+    shopware:
+        name: Shopware ${{ matrix.shopware }}
+        runs-on: ubuntu-24.04
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                shopware:
+                    - '~6.6.10'
+                    - '~6.7.0'
+        env:
+            SHOPWARE_VERSION: ${{ matrix.shopware }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+              with:
+                  persist-credentials: false
+            - name: Build the PHP image
+              run: docker compose build php
+            - name: Install this Shopware version
+              run: docker compose run --rm php install-shopware
+            - name: Installed Shopware version
+              run: docker compose run --rm php composer --working-dir=/shop show shopware/core --format=json
+            - name: PHPStan
+              run: docker compose run --rm php phpstan analyse -c phpstan.dist.neon --memory-limit=1G --no-progress
+            - name: Unit tests
+              run: docker compose run --rm php phpunit --testsuite unit
+            - name: Start the test database
+              run: docker compose up -d --wait mariadb
+            - name: Integration tests
+              run: docker compose run --rm php phpunit --testsuite integration
