@@ -75,7 +75,9 @@ make install           # Shopware project and dev tools, in a Docker volume
 make test              # unit tests
 make test-integration  # integration tests against MariaDB, in a fresh database
 make test-admin        # administration tests
-make lint              # code style and PHPStan
+make lint              # code style, PHPStan and PHPMD
+make lint-admin        # ESLint on the administration sources and their tests
+make validate          # composer.json, workflows, Dockerfile, install script, compose file
 make cs-fix            # fix the code style
 ```
 

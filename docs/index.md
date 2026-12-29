@@ -13,12 +13,14 @@
 | ACL roles | `fib_audit_trail.viewer`, `fib_audit_trail.editor` |
 | *History* action | overrides of the product, customer, order and category detail pages |
 
-Tests of the module's logic:
+Tests of the module's logic, and ESLint on its sources:
 
 ```bash
 make test-admin
+make lint-admin
 ```
 
 The compiled bundle under `src/Resources/public/administration` is not committed; build the administration
 of the surrounding Shopware project after installing the plugin. In the local test shop, `make shop-admin`
-does that for the plugin.
+does that for the plugin. CI builds it in both shops (`make shop-up`, `make shop-install`) and fails when no
+bundle comes out.
