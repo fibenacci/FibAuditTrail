@@ -73,6 +73,9 @@ jobs:
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
               with:
                   persist-credentials: false
+            # The 6.6 image leaves the mounted sources to the runner's user, and its own may not write there.
+            - name: Let the shop write the bundle
+              run: mkdir -p src/Resources/public && chmod a+rwx src/Resources/public
             - name: Start the shop
               run: make shop-up
             - name: Install the plugin and build its administration
