@@ -1,4 +1,4 @@
-FROM php:8.3.38-cli-bookworm
+FROM php:8.6.1-cli-bookworm
 
 COPY --from=mlocati/php-extension-installer:2.13.4 /usr/bin/install-php-extensions /usr/local/bin/
 COPY --from=composer:2.11.4 /usr/bin/composer /usr/local/bin/composer
