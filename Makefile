@@ -48,8 +48,9 @@ shop-install: ## Install and activate the plugin in the local Shopware, then bui
 	$(SHOP) bin/console plugin:install --activate --clearCache FibAuditTrail
 	$(MAKE) shop-admin
 
-shop-admin: ## Rebuild the administration of the local Shopware after a change
-	$(SHOP) bash -c './bin/build-administration.sh'
+# Extensions only: the image ships the core administration, and a full build that runs out of memory leaves it empty.
+shop-admin: ## Rebuild the plugin's administration in the local Shopware after a change
+	docker compose --profile shop exec -T -e SHOPWARE_ADMIN_BUILD_ONLY_EXTENSIONS=1 -e SHOPWARE_ADMIN_SKIP_SOURCEMAP_GENERATION=1 $(SHOP_SERVICE) bash -c './bin/build-administration.sh'
 	$(SHOP) bin/console cache:clear
 
 shop-down: ## Stop the local Shopware and drop its data
