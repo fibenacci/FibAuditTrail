@@ -1,0 +1,124 @@
+<?xml version="1.0" ?>
+<container xmlns="http://symfony.com/schema/dic/services"
+           xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+           xsi:schemaLocation="http://symfony.com/schema/dic/services http://symfony.com/schema/dic/services/services-1.0.xsd">
+
+    <services>
+        <service id="Fib\AuditTrail\Core\Content\AuditTrailEntry\AuditTrailEntryDefinition">
+            <tag name="shopware.entity.definition" entity="fib_audit_trail_entry"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\AuditTrailSettings">
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\ChangeListBuilder">
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\LabelResolver">
+            <argument type="service" id="Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry"/>
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\Recording\ActorResolver">
+            <argument type="service" id="request_stack"/>
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\Recording\EntityTree">
+            <argument type="service" id="Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\Recording\RootResolver">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\Recording\RowCollector">
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\EntityTree"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\Recording\EntryRecorder">
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\EntityTree"/>
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+            <argument type="service" id="Fib\AuditTrail\Service\ChangeListBuilder"/>
+            <argument type="service" id="Fib\AuditTrail\Service\LabelResolver"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\RootResolver"/>
+            <argument type="service" id="user.repository"/>
+            <argument type="service" id="logger"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Subscriber\EntityWriteSubscriber">
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\ActorResolver"/>
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\EntityTree"/>
+            <argument type="service" id="Fib\AuditTrail\Service\LabelResolver"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\RowCollector"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\EntryRecorder"/>
+            <tag name="kernel.event_subscriber"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Subscriber\SystemConfigSubscriber">
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\ActorResolver"/>
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+            <argument type="service" id="Fib\AuditTrail\Service\LabelResolver"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\EntryRecorder"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <tag name="kernel.event_subscriber"/>
+            <tag name="kernel.reset" method="reset"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Subscriber\RequestSubscriber">
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\ActorResolver"/>
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Recording\EntryRecorder"/>
+            <tag name="kernel.event_subscriber"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Subscriber\EntryReadSubscriber">
+            <argument type="service" id="Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry"/>
+            <tag name="kernel.event_subscriber"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Core\Content\AuditTrailEntry\AuditTrailEntrySearcher"
+                 decorates="Shopware\Core\Framework\DataAbstractionLayer\Search\EntitySearcherInterface">
+            <argument type="service" id="Fib\AuditTrail\Core\Content\AuditTrailEntry\AuditTrailEntrySearcher.inner"/>
+            <argument type="service" id="Fib\AuditTrail\Subscriber\EntryReadSubscriber"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Subscriber\EntryWriteProtectionSubscriber">
+            <tag name="kernel.event_subscriber"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\Settings\SettingsOptions">
+            <argument type="service" id="Shopware\Core\Framework\DataAbstractionLayer\DefinitionInstanceRegistry"/>
+            <argument type="service" id="router"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Service\Settings\SettingsEditor">
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Settings\SettingsOptions"/>
+            <argument type="service" id="Shopware\Core\System\SystemConfig\SystemConfigService"/>
+        </service>
+
+        <service id="Fib\AuditTrail\Controller\SettingsController" public="true">
+            <argument type="service" id="Fib\AuditTrail\Service\Settings\SettingsEditor"/>
+            <argument type="service" id="Fib\AuditTrail\Service\Settings\SettingsOptions"/>
+            <tag name="controller.service_arguments"/>
+        </service>
+
+        <service id="Fib\AuditTrail\ScheduledTask\CleanupTask">
+            <tag name="shopware.scheduled.task"/>
+        </service>
+
+        <service id="Fib\AuditTrail\ScheduledTask\CleanupTaskHandler">
+            <argument type="service" id="scheduled_task.repository"/>
+            <argument type="service" id="logger"/>
+            <argument type="service" id="Doctrine\DBAL\Connection"/>
+            <argument type="service" id="Fib\AuditTrail\Service\AuditTrailSettings"/>
+            <tag name="messenger.message_handler"/>
+        </service>
+    </services>
+</container>
