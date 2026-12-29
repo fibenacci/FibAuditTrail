@@ -6,7 +6,6 @@ import {
     REQUEST_ACTIONS,
     buildFilters,
     groupSummaries,
-    pageSizeSteps,
     recordCaption,
     recordFromQuery,
     recordLabel,
@@ -16,6 +15,7 @@ import {
     userOptionsCriteria,
 } from '../../util/entry-filters';
 import { detailName, detailRecord, rowDisplay, toggleName } from '../../util/entry-format';
+import { PAGE_SIZES, fallbackPage, hasNextPage } from '../../util/pagination';
 import { currentUser } from '../../util/session';
 
 const { Component, Mixin } = Shopware;
@@ -57,6 +57,8 @@ Component.register('fib-audit-trail-entries', {
             action: null,
             userId: null,
             users: [],
+            usersLoaded: false,
+            usersLoading: false,
             dateFrom: null,
             dateTo: null,
             entityId: '',
@@ -89,8 +91,12 @@ Component.register('fib-audit-trail-entries', {
             return this.record ? recordCaption(this.record) : '';
         },
 
-        pageSteps() {
-            return pageSizeSteps(this.limit, this.total);
+        pageSizes() {
+            return PAGE_SIZES;
+        },
+
+        hasNext() {
+            return hasNextPage(this.total, this.limit);
         },
 
         quickFilters() {
@@ -111,10 +117,6 @@ Component.register('fib-audit-trail-entries', {
             this.record = pendingRecord(query);
             this.reload();
         },
-    },
-
-    created() {
-        this.loadUsers();
     },
 
     mounted() {
@@ -146,14 +148,30 @@ Component.register('fib-audit-trail-entries', {
             });
         },
 
-        async loadUsers() {
+        // The aggregation reads the whole table, so it waits until the filter is opened.
+        async onUserFilterToggle(isOpen) {
+            if (!isOpen || this.usersLoaded || this.usersLoading) {
+                return;
+            }
+
+            this.usersLoading = true;
+
             try {
                 const result = await this.entryRepository.search(userOptionsCriteria(Criteria));
 
                 this.users = userOptions(result.aggregations.users);
+                this.usersLoaded = true;
+                await this.$nextTick();
+
+                // The select copies its options when it opens, so an open list has to be filled again.
+                if (this.$refs.userFilter?.isExpanded) {
+                    this.$refs.userFilter.search();
+                }
             } catch (error) {
                 this.createNotificationError({ message: this.$tc('fib-audit-trail.entries.loadError') });
                 rethrowUnexpected(error);
+            } finally {
+                this.usersLoading = false;
             }
         },
 
@@ -183,7 +201,8 @@ Component.register('fib-audit-trail-entries', {
             criteria.addGrouping('rootEntityName');
             criteria.addGrouping('rootEntityId');
             criteria.addSorting(Criteria.sort('createdAt', 'DESC'));
-            criteria.setTotalCountMode(1);
+            // Next pages only: an exact total of the groups costs as much as the page itself.
+            criteria.setTotalCountMode(2);
 
             return criteria;
         },
@@ -199,6 +218,7 @@ Component.register('fib-audit-trail-entries', {
 
             const criteria = this.baseCriteria(1, 1);
 
+            criteria.setTotalCountMode(0);
             criteria.addFilter(Criteria.equalsAny('operationId', operationIds));
             criteria.addAggregation(Criteria.terms(
                 'operations',
@@ -220,6 +240,14 @@ Component.register('fib-audit-trail-entries', {
 
             try {
                 const result = await this.entryRepository.search(this.groupCriteria());
+                const previousPage = fallbackPage(this.page, result.length);
+
+                if (previousPage !== null && requestNumber === this.requestNumber) {
+                    this.page = previousPage;
+                    this.getList();
+                    return;
+                }
+
                 const summaries = await this.loadSummaries([...result]);
 
                 // A later request has replaced this one.
@@ -258,8 +286,21 @@ Component.register('fib-audit-trail-entries', {
         },
 
         setFilter(name, value) {
+            // A select closed without a choice emits its unchanged value.
+            if ((value ?? null) === this[name]) {
+                return;
+            }
+
             this[name] = value ?? null;
             this.reload();
+        },
+
+        goToPage(page) {
+            this.onPageChange({ page, limit: this.limit });
+        },
+
+        setPageSize(limit) {
+            this.onPageChange({ page: 1, limit: Number(limit) });
         },
 
         onSearchTerm(value) {

@@ -113,6 +113,10 @@ test('the user filter is aggregated from the entries, not read from the user tab
             this.aggregations = [];
         }
 
+        setTotalCountMode(mode) {
+            this.totalCountMode = mode;
+        }
+
         addAggregation(aggregation) {
             this.aggregations.push(aggregation);
         }
@@ -121,6 +125,7 @@ test('the user filter is aggregated from the entries, not read from the user tab
     const criteria = filters.userOptionsCriteria(UserCriteria);
 
     assert.equal(criteria.limit, 1);
+    assert.equal(criteria.totalCountMode, 0);
     assert.deepEqual(criteria.aggregations, [
         UserCriteria.terms('users', 'userId', null, null, UserCriteria.terms('names', 'userName')),
     ]);

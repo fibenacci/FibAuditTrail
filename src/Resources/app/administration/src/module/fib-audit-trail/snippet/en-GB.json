@@ -26,6 +26,13 @@
             "removeRecord": "Remove filter: history of {record}"
         },
         "quickFilter": { "mine": "My changes", "today": "Today", "deletions": "Deletions only" },
+        "pagination": {
+            "label": "Pages of the entries",
+            "previous": "Previous",
+            "page": "Page {page}",
+            "next": "Next",
+            "perPage": "Entries per page"
+        },
         "entries": {
             "time": "Time",
             "user": "User",

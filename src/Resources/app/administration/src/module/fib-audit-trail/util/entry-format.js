@@ -85,10 +85,10 @@ function settingKey(entry) {
 }
 
 /** Tells the rows' toggles apart for a screen reader. */
-export function toggleName(entry, prefix, time) {
+export function toggleName(entry, prefix, time, position) {
     const { entity, label } = rowDisplay(entry);
 
-    return `${prefix}: ${[entity, label, time].filter(Boolean).join(', ')}`;
+    return `${prefix} ${position}: ${[entity, label, time].filter(Boolean).join(', ')}`;
 }
 
 /** What a list row shows in its entity and record columns; empty values are null. */

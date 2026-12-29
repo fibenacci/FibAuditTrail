@@ -305,6 +305,63 @@ final class EntryApiTest extends IntegrationTestCase
     }
 
     /**
+     * The mode the administration lists with: core looks a few pages ahead instead of counting every group.
+     */
+    public function testNextPagesModeCountsOnlyAFewPagesAhead(): void
+    {
+        $limit = 2;
+        $lookAhead = $limit * 6 + 1;
+        $groups = [];
+
+        // One group more than the first page looks ahead, newest first, and two hidden ones on top.
+        foreach (range(0, $lookAhead) as $age) {
+            $group = ['rootEntityName' => 'product', 'rootEntityId' => Uuid::randomHex()];
+            $group['operationId'] = Uuid::randomHex();
+            $group['createdAt'] = sprintf('2001-01-01T10:%02d:00.000+00:00', 59 - $age);
+            $this->entry($group);
+            $this->entry($group);
+            $groups[] = $group['operationId'];
+        }
+
+        foreach ([1, 2] as $minute) {
+            $this->entry([
+                'rootEntityName' => 'order',
+                'rootEntityId' => Uuid::randomHex(),
+                'operationId' => Uuid::randomHex(),
+                'createdAt' => sprintf('2001-01-01T11:0%d:00.000+00:00', $minute),
+            ]);
+        }
+
+        $token = $this->login([...self::VIEWER, 'product:read']);
+        $page = fn (int $number): array => $this->json($this->send('POST', '/api/search/' . self::PATH, [
+            'filter' => [['type' => 'range', 'field' => 'createdAt', 'parameters' => ['lt' => '2001-01-02']]],
+            'grouping' => ['operationId', 'rootEntityName', 'rootEntityId'],
+            'sort' => [['field' => 'createdAt', 'order' => 'DESC']],
+            'page' => $number,
+            'limit' => $limit,
+            'total-count-mode' => 2,
+        ], $token));
+        $operations = static function (array $body): array {
+            /** @var list<array{operationId: string}> $rows */
+            $rows = $body['data'];
+
+            return array_column($rows, 'operationId');
+        };
+
+        $first = $page(1);
+
+        self::assertSame(array_slice($groups, 0, $limit), $operations($first));
+        // Capped: the number of groups from this page on, as far as core looked.
+        self::assertSame($lookAhead, $first['total']);
+
+        $last = $page((int) ceil(count($groups) / $limit));
+
+        self::assertSame(array_slice($groups, -2), $operations($last));
+        // No more than a page: nothing follows.
+        self::assertSame($limit, $last['total']);
+    }
+
+    /**
      * @param array<string, mixed> $data
      */
     private function entry(array $data): string

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const util = '../../src/Resources/app/administration/src/module/fib-audit-trail/util';
-const { pageSizeSteps, recordCaption, recordLabel } = await import(`${util}/entry-filters.js`);
+const { recordCaption, recordLabel } = await import(`${util}/entry-filters.js`);
 const { describeChanges, detailName, detailRecord, formatSettingValue, rowDisplay, toggleName } = await import(`${util}/entry-format.js`);
 const { parseRetentionDays } = await import(`${util}/settings.js`);
 
@@ -46,19 +46,6 @@ test('an expanded setting is named by its key, any other entry by its id', () =>
     assert.equal(detailRecord({ ...setting, changes: [] }), ID);
     assert.equal(detailRecord({ entityName: 'product', entityId: ID, label: 'SW-1' }), ID);
     assert.equal(detailRecord({ entityName: null, entityId: null }), null);
-});
-
-test('the current page size is always a step sw-pagination keeps', () => {
-    // The same cut-off as sw-pagination's possibleSteps.
-    const shown = (steps, total) => steps.filter((step, index) => index === 0 || steps[index - 1] <= total);
-
-    for (const total of [0, 5, 10, 12, 30, 60, 500]) {
-        for (const limit of [10, 25, 50, 75, 100]) {
-            assert.ok(shown(pageSizeSteps(limit, total), total).includes(limit), `${limit} of ${total}`);
-        }
-    }
-
-    assert.deepEqual(pageSizeSteps(25, 500), [10, 25, 50, 75, 100]);
 });
 
 test('a login row names no entity or route and marks a password confirmation', () => {
@@ -119,6 +106,6 @@ test('a cut route parameter is marked, not listed as a parameter', () => {
 test('each row toggle is named after its row', () => {
     const product = { action: 'updated', rootEntityName: 'product', rootEntityId: ID, label: 'SW-1' };
 
-    assert.equal(toggleName(product, 'Details', '29.12., 09:18'), 'Details: product, SW-1, 29.12., 09:18');
-    assert.equal(toggleName({ action: 'login' }, 'Details', '29.12., 09:11'), 'Details: 29.12., 09:11');
+    assert.equal(toggleName(product, 'Details', '29.12., 09:18', 3), 'Details 3: product, SW-1, 29.12., 09:18');
+    assert.equal(toggleName({ action: 'login' }, 'Details', '29.12., 09:11', 1), 'Details 1: 29.12., 09:11');
 });

@@ -26,6 +26,13 @@
             "removeRecord": "Filter entfernen: Verlauf von {record}"
         },
         "quickFilter": { "mine": "Meine Änderungen", "today": "Heute", "deletions": "Nur Löschungen" },
+        "pagination": {
+            "label": "Seiten der Einträge",
+            "previous": "Zurück",
+            "page": "Seite {page}",
+            "next": "Weiter",
+            "perPage": "Einträge pro Seite"
+        },
         "entries": {
             "time": "Zeitpunkt",
             "user": "Benutzer",

@@ -86,6 +86,7 @@ export function buildFilters(state, dates, currentUserId, Criteria) {
 export function userOptionsCriteria(Criteria) {
     const criteria = new Criteria(1, 1);
 
+    criteria.setTotalCountMode(0);
     criteria.addAggregation(Criteria.terms('users', 'userId', null, null, Criteria.terms('names', 'userName')));
 
     return criteria;
@@ -152,14 +153,4 @@ export function recordCaption(record) {
     const fallback = record.pending ? null : record.rootEntityId;
 
     return [record.rootEntityName, record.label ?? fallback].filter(Boolean).join(' ');
-}
-
-const PAGE_SIZES = [10, 25, 50, 75, 100];
-
-/**
- * sw-pagination drops every step after the first one above the total, which can drop the current
- * page size and leave its selector empty.
- */
-export function pageSizeSteps(limit, total) {
-    return PAGE_SIZES.filter((step) => step >= limit || step <= total);
 }
