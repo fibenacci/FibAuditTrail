@@ -2,7 +2,7 @@
 
 | Spec | Status | Coverage |
 |---|---|---|
-| [Admin audit trail](spec/admin-audit-trail.md) | accepted | — |
+| [Admin audit trail](spec/admin-audit-trail.md) | accepted | 32/32 with a test; in part untested: B4 (synchronous handler), B17 (entries page), B27 (detail page buttons) |
 
 ## Administration module
 
@@ -13,11 +13,12 @@
 | ACL roles | `fib_audit_trail.viewer`, `fib_audit_trail.editor` |
 | *History* action | overrides of the product, customer, order and category detail pages |
 
-Unit tests of the module's logic:
+Tests of the module's logic:
 
 ```bash
-docker run --rm -v "$PWD:/workspace:ro" -w /workspace node:22.22.0-alpine node --test tests/Administration/entries.test.mjs
+make test-admin
 ```
 
 The compiled bundle under `src/Resources/public/administration` is not committed; build the administration
-of the surrounding Shopware project after installing the plugin.
+of the surrounding Shopware project after installing the plugin. In the local test shop, `make shop-admin`
+does that for the plugin.

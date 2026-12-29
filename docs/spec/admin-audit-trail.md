@@ -36,9 +36,10 @@ for a limited time, and a missed entry is an error to fix, not a breach.
 - **B3** A write by an integration creates an entry only when that integration is
   selected in the settings. No integration is selected by default. A request that
   carries both an integration and a user counts as the integration's.
-- **B4** A write from the storefront, the Store API, the CLI, a scheduled task or a
-  message handler creates no entry, also when the handler runs with the context of an
-  administration user.
+- **B4** A write from the storefront, the Store API, the CLI, a scheduled task, a write
+  in a system context, or one by a message handled by a worker creates no entry, also
+  when the handler runs with the context of an administration user. A handler that runs
+  synchronously within an administration request counts as that request.
 - **B5** An entry for a child entity (translation, price, address, line item) also
   carries the name and ID of the root entity it belongs to. An entry for a root entity
   names itself as root.
@@ -59,11 +60,18 @@ for a limited time, and a missed entry is an error to fix, not a breach.
 
 - **B10** An update entry lists every changed field with its old and new value.
 - **B11** A create entry lists the written fields with their values, a delete entry
-  the entity's fields that held a value, with their values before deletion.
+  the entity's fields that held a value, with their values before deletion. A delete
+  also records what the database removes with the record: its translations, child
+  entities and subordinate records of the same entity (subcategories, variants), but
+  neither assignments nor product search keywords.
 - **B12** For an entity on the list *recorded without values* and its translations,
   child entities and assignments, and for a field on the list *fields without values*
   in any entity, the entry carries the field name only. Inside a recorded JSON value, a
-  key on that list has its value replaced by a mask.
+  key on that list has its value replaced by a mask. Field and key names match ignoring
+  case, underscores and surrounding spaces (`firstName` is `first_name`); entities are
+  matched exactly. One exception: an entry for a sales-channel-specific setting always
+  carries `sales_channel_id` with its value (the new one for a create, old and new for
+  an update, the old one for a delete).
 - **B13** A field that holds a credential is never recorded with a value, whatever the
   settings say: every DAL password field and every field whose name contains
   `password`, `secret`, `token`, `access_key`, `api_key`, `private_key`, `credential`,
@@ -71,14 +79,17 @@ for a limited time, and a missed entry is an error to fix, not a breach.
   recorded JSON value, and for the value of a `system_config` row whose
   `configuration_key` matches.
 - **B14** A recorded value longer than 255 characters is cut to 255 and marked as
-  truncated.
+  truncated. A cut route parameter marks the `called` entry `truncated: true`.
 - **B15** `id`, `version_id`, `created_at`, `updated_at`, `created_by_id`,
-  `updated_by_id` and foreign keys that repeat the entity's own ID are never listed.
+  `updated_by_id` and foreign keys that repeat the entity's own ID are never listed. A
+  row without an ID of its own (translation, assignment) also drops the foreign key that
+  repeats the root's ID.
 
 ### Failure
 
-- **B16** When recording fails, the write or request it belongs to still succeeds, and
-  an error is logged with the entity name, ID and exception, which Sentry reports.
+- **B16** When recording fails, the write or request it belongs to still succeeds, also
+  inside the caller's own transaction, which stays committable. An error with the entity
+  name, ID and exception goes to the application log / error tracker.
 
 ### Administration
 
@@ -110,8 +121,8 @@ for a limited time, and a missed entry is an error to fix, not a breach.
 - **B23** An entry carries the label of its root entity as it was when the entry was
   written: the first of `product_number`, `order_number`, `customer_number`,
   `technical_name`, `name`, `configuration_key`, `username` that the entity has and
-  that is not on the list *fields without values*. `name` is read in the system
-  language. An entity with none of them has no label. A delete entry carries the label
+  that is not on the list *fields without values* (matched as in B12). `name` is read in
+  the system language. An entity with none of them has no label. A delete entry carries the label
   from before the deletion.
 - **B24** All entries written by one Admin API request carry the same operation ID.
   The entries list shows one row per operation and root entity, which expands to the
@@ -131,8 +142,8 @@ for a limited time, and a missed entry is an error to fix, not a breach.
   Route and login entries need the viewer privilege only. No Admin API request lets a
   user tell whether a hidden entry matches a criteria.
 - **B29** A change to a setting of this plugin creates an entry with the old and the
-  new value, whatever the lists say, also when the request that changed it fails
-  afterwards.
+  new value, whatever the lists say, also by an integration that is not selected and
+  when the request that changed it fails afterwards.
 
 ### Scope edges
 
@@ -148,7 +159,7 @@ for a limited time, and a missed entry is an error to fix, not a breach.
 | Element | Value |
 |---|---|
 | Entity | `fib_audit_trail_entry`: `action` (`created` / `updated` / `deleted` / `called` / `login` / `login_failed`), `entity_name`, `entity_id` (string; the joined key parts for an assignment), `root_entity_name`, `root_entity_id`, `label`, `operation_id`, `route_name`, `user_id`, `user_name`, `integration_id`, `changes` (JSON), `fields` (the changed field names, space-separated, for search), `created_at`; indexed on (`root_entity_name`, `root_entity_id`, `created_at`), (`user_id`, `created_at`), `entity_id`, `operation_id`, `label` and `created_at` |
-| `changes` | list of `{ field, old?, new?, truncated? }`; for `called` the route parameters and `status` |
+| `changes` | list of `{ field, old?, new?, truncated? }`; for `called` an object of the route parameters, `status` and, if a parameter was cut, `truncated: true`; for `login` and `login_failed` `{"confirmation": true}` on a password confirmation, else `null` |
 | Settings | `FibAuditTrail.config.`: `recordedEntities`, `namesOnlyEntities`, `namesOnlyFields`, `integrationIds`, `recordedRoutes`, `recordLogins` (bool), `retentionDays` (int) |
 | Scheduled task | `fib_audit_trail.cleanup`, daily |
 | ACL | `fib_audit_trail.viewer`, `fib_audit_trail.editor` |
@@ -233,8 +244,12 @@ flowchart TB
 - **Recording never blocks the business operation.** A lost entry costs one lookup; a
   failed order edit costs a customer contact. The failure is reported (B16) instead of
   swallowed.
-- **No guarantee of completeness.** Database cascades, raw SQL and writes in a system
-  context leave no entry. The trail is not evidence for an audit.
+- **No guarantee of completeness.** Of the database cascades only those named in B11 are
+  recorded; other cascades, raw SQL and writes in a system context leave no entry. The
+  trail is not evidence for an audit.
+- **A delete leaves out assignments and search keywords** (B11). The number of
+  assignments grows with the catalogue rather than with the record, and the shop rebuilds
+  the keywords from the record itself.
 - **Recorded values are not searchable.** Searching inside the JSON of every entry does
   not scale with the table; label, ID, user and field name answer "where is the entry".
 - **The label costs one read per root entity and request**, because a child entity's
@@ -246,6 +261,11 @@ flowchart TB
   viewer would show order or customer changes to users the shop keeps away from them.
 - **The trail's own settings are always recorded** (B29). Switching recording off must
   leave a trace of who did it.
+- **The editor privilege is not the only way to the settings.** They are stored in the
+  system configuration, so a user or integration with Shopware's own write privileges on
+  it can change them through the core system-config API, bypassing
+  `fib_audit_trail.editor` (B18) and its validation. The plugin does not guard core
+  routes; the change is still recorded (B29).
 - **The *History* action exists on four detail pages.** Each is an administration
   override to carry across Shopware versions; every other entity is reached through
   the search and the entity filter.
@@ -275,32 +295,32 @@ flowchart TB
 | B1 | `tests/Integration/EntityWriteRecordingTest.php::testCreateUpdateAndDeleteByAUserAreRecorded` · `::testDependantsOfARecordedEntityAreRecorded` |
 | B2 | `tests/Integration/EntityWriteRecordingTest.php::testEntityNotOnTheListRecordsNothing` |
 | B3 | `tests/Integration/EntityWriteRecordingTest.php::testIntegrationIsRecordedOnlyWhenSelected` · `::testIntegrationWithUserCountsAsIntegration` |
-| B4 | `tests/Integration/EntityWriteRecordingTest.php::testSystemAndSalesChannelWritesAreNotRecorded` |
+| B4 | `tests/Integration/EntityWriteRecordingTest.php::testSystemAndSalesChannelWritesAreNotRecorded` · the synchronous handler: — no test; to the code it is a write of the request like any other |
 | B5 | `tests/Integration/EntityWriteRecordingTest.php::testChildEntityCarriesItsRoot` |
 | B6 | `tests/Integration/EntityWriteRecordingTest.php::testRejectedWriteRecordsNothing` |
 | B7 | `tests/Integration/EntityWriteRecordingTest.php::testUpdateWithoutChangeRecordsNothing` |
-| B8 | `tests/Integration/RouteRecordingTest.php::testRecordedRouteIsStoredWithoutBody` · `::testOtherRouteRecordsNothing` |
+| B8 | `tests/Integration/RouteRecordingTest.php::testRecordedRouteIsStoredWithoutBody` · `::testOtherRouteRecordsNothing` · `::testCallRejectedBeforeAuthenticationRecordsNothing` |
 | B9 | `tests/Integration/LoginRecordingTest.php::testSuccessfulLoginIsRecorded` · `::testFailedLoginOmitsTheUserName` · `::testPasswordConfirmationIsMarked` · `::testRateLimitedAttemptRecordsNothing` |
 | B10 | `tests/Unit/ChangeListBuilderTest.php::testUpdateListsOldAndNewValues` · `tests/Integration/EntityWriteRecordingTest.php::testPartialJsonUpdateRecordsTheColumn` |
-| B11 | `tests/Unit/ChangeListBuilderTest.php::testCreateAndDeleteListValues` |
-| B12 | `tests/Unit/ChangeListBuilderTest.php::testNamesOnlyEntityAndFieldCarryNoValue` · `tests/Integration/EntityWriteRecordingTest.php::testCustomerNameChangeStoresNoValue` |
-| B13 | `tests/Unit/ChangeListBuilderTest.php::testCredentialFieldsAreMaskedWhateverTheSettings` · `::testCredentialKeysInsideJsonAreMasked` · `::testSystemConfigValueWithCredentialKeyIsMasked` |
-| B14 | `tests/Unit/ChangeListBuilderTest.php::testLongValueIsTruncated` |
-| B15 | `tests/Unit/ChangeListBuilderTest.php::testTechnicalFieldsAreSkipped` |
-| B16 | `tests/Integration/EntityWriteRecordingTest.php::testRecordingFailureKeepsTheWriteAndLogsAnError` |
-| B17 | `tests/Administration/entries.test.mjs` (criteria and grouping) · the page itself: — no test; checked by hand in the browser, a Playwright suite does not exist yet |
+| B11 | `tests/Unit/ChangeListBuilderTest.php::testCreateAndDeleteListValues` · `tests/Integration/EntityWriteRecordingTest.php::testDeleteRecordsTheTranslationsTheDatabaseRemoves` · `::testDeleteRecordsTheSubtreeTheDatabaseRemoves` · `::testDeleteLeavesOutAssignmentsAndTheSearchIndex` |
+| B12 | `tests/Unit/ChangeListBuilderTest.php::testNamesOnlyEntityAndFieldCarryNoValue` · `::testNamesOnlyFieldsMatchWhateverTheSpelling` · `::testRedeemedCodeKeepsTheCustomerNameOutByDefault` · `tests/Integration/EntityWriteRecordingTest.php::testCustomerNameChangeStoresNoValue` · `::testAssignmentOfAnEntityRecordedWithoutValuesCarriesNone` · `tests/Integration/SettingsRecordingTest.php::testChannelSettingNamesItsSalesChannel` |
+| B13 | `tests/Unit/ChangeListBuilderTest.php::testCredentialFieldsAreMaskedWhateverTheSettings` · `::testCredentialKeysInsideJsonAreMasked` · `::testSystemConfigValueWithCredentialKeyIsMasked` · `tests/Unit/Subscriber/RequestSubscriberTest.php::testPathParametersAreMaskedCutAndFreeOfRouteDefaults` |
+| B14 | `tests/Unit/ChangeListBuilderTest.php::testLongValueIsTruncated` · `tests/Unit/Subscriber/RequestSubscriberTest.php::testPathParametersAreMaskedCutAndFreeOfRouteDefaults` |
+| B15 | `tests/Unit/ChangeListBuilderTest.php::testTechnicalFieldsAreSkipped` · `tests/Integration/EntityWriteRecordingTest.php::testAssignmentOfAnEntityRecordedWithoutValuesCarriesNone` |
+| B16 | `tests/Integration/EntityWriteRecordingTest.php::testRecordingFailureKeepsTheWriteAndLogsAnError` · `tests/Integration/NestedTransactionTest.php::testFailedRecordingLeavesTheOuterTransactionUsable` |
+| B17 | `tests/Integration/EntryApiTest.php::testEntriesAreFilteredAndPagedByOperationAndRoot` · `tests/Administration/entries.test.mjs` (filter criteria, user options, group summaries, change descriptions) · `tests/Administration/compatibility.test.mjs` (request errors, translated counts) · the page itself: — no test; checked by hand in the browser, a Playwright suite does not exist yet |
 | B18 | `tests/Administration/browser-findings.test.mjs` (retention input) · `tests/Integration/EntityWriteRecordingTest.php::testSettingsChangeAppliesToTheNextWrite` · `tests/Integration/SettingsApiTest.php` |
 | B19 | `tests/Integration/EntryApiTest.php::testEntriesAreReadOnly` · `::testListingNeedsTheViewerPrivilege` |
 | B20 | `tests/Integration/CleanupTaskTest.php::testExpiredEntriesAreDeleted` · `::testZeroKeepsEverything` |
-| B21 | `tests/Integration/LifecycleTest.php::testDefaultsAfterInstall` |
+| B21 | `tests/Integration/LifecycleTest.php::testDefaultsAfterInstall` · `tests/Unit/Service/DefaultSettingsTest.php::testPersonalFieldsAreRecordedWithoutValues` · `::testPersonalEntitiesAreRecordedWithoutValues` |
 | B22 | `tests/Integration/LifecycleTest.php::testUninstallDropsTheTable` |
-| B23 | `tests/Integration/EntityWriteRecordingTest.php::testEntryCarriesTheRootLabel` · `::testDeleteKeepsTheLabel` · `tests/Unit/LabelResolverTest.php::testMaskedFieldIsNeverTheLabel` |
-| B24 | `tests/Integration/EntityWriteRecordingTest.php::testEntriesOfOneRequestShareTheOperationId` |
+| B23 | `tests/Integration/EntityWriteRecordingTest.php::testEntryCarriesTheRootLabel` · `::testDeleteKeepsTheLabel` · `tests/Unit/LabelResolverTest.php::testMaskedFieldIsNeverTheLabel` · `::testMaskedFieldIsNeverTheLabelWhateverItsSpelling` |
+| B24 | `tests/Integration/EntityWriteRecordingTest.php::testEntriesOfOneRequestShareTheOperationId` · `tests/Integration/EntryApiTest.php::testEntriesAreFilteredAndPagedByOperationAndRoot` |
 | B25 | `tests/Integration/EntryApiTest.php::testSearchFindsByLabelIdUserAndField` |
-| B26 | `tests/Administration/entries.test.mjs` (quick-filter criteria) |
+| B26 | `tests/Administration/entries.test.mjs` (quick-filter criteria) · `tests/Administration/compatibility.test.mjs` (current user on 6.6 and 6.7) |
 | B27 | `tests/Administration/browser-findings.test.mjs` (record caption) · the buttons on the detail pages: — no test; checked by hand in the browser, a Playwright suite does not exist yet |
 | B28 | `tests/Integration/EntryApiTest.php::testEntryNeedsReadPrivilegeForItsRootEntity` · `::testRouteAndLoginEntriesNeedTheViewerPrivilegeOnly` · `::testSyncDeleteByCriteriaDoesNotRevealHiddenEntries` |
-| B29 | `tests/Integration/EntityWriteRecordingTest.php::testOwnSettingsChangeIsRecordedWithValues` · `tests/Integration/SettingsRecordingTest.php::testPartlyFailedSaveIsStillRecorded` · `::testFailedSaveDoesNotLeakIntoALaterChange` |
+| B29 | `tests/Integration/EntityWriteRecordingTest.php::testOwnSettingsChangeIsRecordedWithValues` · `tests/Integration/SettingsRecordingTest.php::testPartlyFailedSaveIsStillRecorded` · `::testFailedSaveDoesNotLeakIntoALaterChange` · `::testTrailSettingChangedByAnUnselectedIntegrationIsRecorded` |
 | B30 | `tests/Integration/EntityWriteRecordingTest.php::testAdministrationStateIsNeverRecorded` |
 | B31 | `tests/Integration/EntityWriteRecordingTest.php::testDraftVersionsAreRecordedWhenMerged` |
 | B32 | `tests/Integration/EntityWriteRecordingTest.php::testSettingsSavedThroughTheApiAreRecordedWithoutValues` |
@@ -310,13 +330,17 @@ flowchart TB
 - **Default lists.** The default *recorded entities* are a proposal derived from the
   Shopware modules, not from observed use. Which are missing, which are too many?
 - **Setting values.** `system_config` is recorded without values by default, because
-  values include API keys and B13 only sees the column name `configuration_value`. A
+  values include API keys and B13 recognises one only by the words in its key. A
   per-key rule would show "from what to what" for harmless settings.
 - **Free-form columns of dependants.** Flow actions, payment validation data and the
   maintenance IP list are masked by default. Still recorded with values, left to the
   operator's lists: `order_line_item.payload`, `document.config`, refund `reason`,
   promotion codes, and `custom_fields` in general.
 - **Retention.** 90 days is a proposal.
+- **Own-settings entries and retention.** They expire like any other entry; exempting
+  them is undecided.
+- **List performance on large tables.** The grouped listing with an exact total takes
+  seconds at several hundred thousand entries; counting less is undecided.
 - **Shopware 6.7.** Checked by hand in the browser on 6.7.9 with a user in UTC. The date
   filters with a user in another time zone and the history action on an order are
   unchecked there.

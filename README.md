@@ -13,16 +13,20 @@ to what.
 - Selected action routes (plugin lifecycle, cache clear, indexing) and logins can be
   recorded too.
 - Entries expire after a retention period (default 90 days).
+- A delete also records the translations, child entities and subcategories or variants
+  the database removes with the record, but not assignments or search keywords.
 - Entries carry a readable label (product number, order number, …), are grouped per
-  save, searchable, and only visible to users who may read the entity itself.
+  save and searchable.
 - *History* action on product, customer, order and category detail pages.
 
-Status: in development. The contract is
+Pre-release (0.1.0). The contract is
 [docs/spec/admin-audit-trail.md](docs/spec/admin-audit-trail.md).
 
 ## Requirements
 
-Shopware 6.6.10 or 6.7.
+- PHP 8.2 or newer
+- Shopware 6.6.10 or 6.7
+- For retention: the scheduled-task runner and a message consumer running
 
 ## Installation
 
@@ -52,6 +56,14 @@ Settings → Audit trail → Settings.
 | Logins | record successful and failed administration logins |
 | Retention | days until an entry is deleted; `0` keeps entries |
 
+## Permissions
+
+The viewer role lists entries; an entry of an entity write additionally needs the read
+privilege for that entity. The editor role changes the settings. A user or integration
+with Shopware's own write privileges on system configuration can also change them
+through the core API, bypassing the editor role and its validation; the change is still
+recorded.
+
 ## Development
 
 Everything runs in Docker; nothing is needed on the host besides Docker and `make`.
@@ -80,7 +92,7 @@ A complete shop to look at the administration module, 6.6 on port 8892 and 6.7 o
 ```bash
 make shop-up        # http://localhost:8892/admin, user admin, password shopware (Dockware defaults)
 make shop-install   # install and activate the plugin, build the administration
-make shop-admin     # rebuild the administration after a change
+make shop-admin     # rebuild the plugin's administration after a change
 make shop-down      # stop it and drop its data
 ```
 
@@ -90,8 +102,8 @@ database inside the container.
 
 ## What it is not
 
-A compliance record. Database cascades, raw SQL and system-context writes leave no
-entry.
+A compliance record. Raw SQL, system-context writes and database cascades other than the
+ones of a delete named above leave no entry.
 
 ## License
 
