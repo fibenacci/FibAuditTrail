@@ -17,8 +17,8 @@ Writes through the Admin API are recorded per entity, and any entity can be reco
 What sets this plugin apart from activity logs that record every write with its full
 payload is the control over it: which entities, which actors and which field values
 are recorded is set in the administration, personal data and credentials are masked,
-and the table is bounded by a retention period. It works in any Shopware 6.6.10 or 6.7 shop and
-depends on no other plugin.
+and the table is bounded by a retention period, from which only the entries about the plugin's own
+settings are exempt. It works in any Shopware 6.6.10 or 6.7 shop and depends on no other plugin.
 
 The trail is a working aid and no compliance record. It records what is switched on,
 for a limited time, and a missed entry is an error to fix, not a breach.
@@ -97,7 +97,10 @@ for a limited time, and a missed entry is an error to fix, not a breach.
   entity, label and entry count, filterable by entity name, entity ID, user, action
   and date range, for users holding the viewer privilege; the changed fields show when
   a row is expanded. The entity filter matches an entry's own entity and its root, and
-  an entry of a child entity is found by the ID of its root entity.
+  an entry of a child entity is found by the ID of its root entity. The list pages with
+  *Previous* / *Next* and a page size; it shows no total of its entries or pages, and the
+  server looks only a few pages ahead. The options of the user filter load when the filter
+  is first opened.
 - **B18** The settings page offers, for users holding the editor privilege: the list
   *recorded entities* and the list *recorded without values*, both chosen from the
   entities the shop knows, without translations, assignments and the never-recorded
@@ -109,8 +112,9 @@ for a limited time, and a missed entry is an error to fix, not a breach.
 
 ### Lifecycle
 
-- **B20** A scheduled task deletes every entry older than the retention period. The
-  default is 90 days; `0` keeps entries indefinitely.
+- **B20** A scheduled task deletes every entry older than the retention period, except
+  entries about this plugin's own settings (B29). The default is 90 days; `0` keeps
+  entries indefinitely.
 - **B21** After installation the lists hold the defaults named under Interface, and
   login recording is on.
 - **B22** Uninstalling the plugin without keeping user data drops the table and
@@ -123,7 +127,8 @@ for a limited time, and a missed entry is an error to fix, not a breach.
   `technical_name`, `name`, `configuration_key`, `username` that the entity has and
   that is not on the list *fields without values* (matched as in B12). `name` is read in
   the system language. An entity with none of them has no label. A delete entry carries the label
-  from before the deletion.
+  from before the deletion. This plugin's own settings are the exception to the list: their
+  label is the configuration key (B29).
 - **B24** All entries written by one Admin API request carry the same operation ID.
   The entries list shows one row per operation and root entity, which expands to the
   single entries.
@@ -143,7 +148,9 @@ for a limited time, and a missed entry is an error to fix, not a breach.
   user tell whether a hidden entry matches a criteria.
 - **B29** A change to a setting of this plugin creates an entry with the old and the
   new value, whatever the lists say, also by an integration that is not selected and
-  when the request that changed it fails afterwards.
+  when the request that changed it fails afterwards. The entry carries the configuration
+  key as its label, also when `configuration_key` is on *fields without values* and when
+  the write renames the key, and the cleanup never deletes it.
 
 ### Scope edges
 
@@ -158,12 +165,12 @@ for a limited time, and a missed entry is an error to fix, not a breach.
 
 | Element | Value |
 |---|---|
-| Entity | `fib_audit_trail_entry`: `action` (`created` / `updated` / `deleted` / `called` / `login` / `login_failed`), `entity_name`, `entity_id` (string; the joined key parts for an assignment), `root_entity_name`, `root_entity_id`, `label`, `operation_id`, `route_name`, `user_id`, `user_name`, `integration_id`, `changes` (JSON), `fields` (the changed field names, space-separated, for search), `created_at`; indexed on (`root_entity_name`, `root_entity_id`, `created_at`), (`user_id`, `created_at`), `entity_id`, `operation_id`, `label` and `created_at` |
+| Entity | `fib_audit_trail_entry`: `action` (`created` / `updated` / `deleted` / `called` / `login` / `login_failed`), `entity_name`, `entity_id` (string; the joined key parts for an assignment), `root_entity_name`, `root_entity_id`, `label`, `operation_id`, `route_name`, `user_id`, `user_name`, `integration_id`, `changes` (JSON), `fields` (the changed field names, space-separated, for search), `created_at`; indexed on (`operation_id`, `root_entity_name`, `root_entity_id`, `created_at`, `entity_name`), (`root_entity_name`, `root_entity_id`, `created_at`), (`user_id`, `created_at`), `entity_name`, `entity_id`, `label` and `created_at` |
 | `changes` | list of `{ field, old?, new?, truncated? }`; for `called` an object of the route parameters, `status` and, if a parameter was cut, `truncated: true`; for `login` and `login_failed` `{"confirmation": true}` on a password confirmation, else `null` |
 | Settings | `FibAuditTrail.config.`: `recordedEntities`, `namesOnlyEntities`, `namesOnlyFields`, `integrationIds`, `recordedRoutes`, `recordLogins` (bool), `retentionDays` (int) |
 | Scheduled task | `fib_audit_trail.cleanup`, daily |
 | ACL | `fib_audit_trail.viewer`, `fib_audit_trail.editor` |
-| Admin API | `GET`/`POST /api/_action/fib-audit-trail/settings` (read: viewer, write: editor; a write is validated as a whole and rejected with `400` and a pointer per invalid key), `GET /api/_action/fib-audit-trail/options` (editor): the selectable entities and routes; entries are read through the entity API `fib-audit-trail-entry` |
+| Admin API | `GET`/`POST /api/_action/fib-audit-trail/settings` (read: viewer, write: editor; a write is validated as a whole and rejected with `400` and a pointer per invalid key), `GET /api/_action/fib-audit-trail/options` (editor): the selectable entities and routes; entries are read through the entity API `fib-audit-trail-entry`; the module lists them grouped, with `total-count-mode: 2` |
 | Admin module | Settings → Audit trail, tabs *Entries* and *Settings*; the entries route accepts `rootEntityId` as a query filter, which the *History* action uses |
 
 ### Defaults after installation
@@ -260,7 +267,8 @@ flowchart TB
 - **Visibility follows the entity's read privilege** (B28). A trail readable by every
   viewer would show order or customer changes to users the shop keeps away from them.
 - **The trail's own settings are always recorded** (B29). Switching recording off must
-  leave a trace of who did it.
+  leave a trace of who did it, and shortening the retention must not erase that trace
+  (B20); these entries, user name included, therefore stay.
 - **The editor privilege is not the only way to the settings.** They are stored in the
   system configuration, so a user or integration with Shopware's own write privileges on
   it can change them through the core system-config API, bypassing
@@ -308,10 +316,10 @@ flowchart TB
 | B14 | `tests/Unit/ChangeListBuilderTest.php::testLongValueIsTruncated` · `tests/Unit/Subscriber/RequestSubscriberTest.php::testPathParametersAreMaskedCutAndFreeOfRouteDefaults` |
 | B15 | `tests/Unit/ChangeListBuilderTest.php::testTechnicalFieldsAreSkipped` · `tests/Integration/EntityWriteRecordingTest.php::testAssignmentOfAnEntityRecordedWithoutValuesCarriesNone` |
 | B16 | `tests/Integration/EntityWriteRecordingTest.php::testRecordingFailureKeepsTheWriteAndLogsAnError` · `tests/Integration/NestedTransactionTest.php::testFailedRecordingLeavesTheOuterTransactionUsable` |
-| B17 | `tests/Integration/EntryApiTest.php::testEntriesAreFilteredAndPagedByOperationAndRoot` · `tests/Administration/entries.test.mjs` (filter criteria, user options, group summaries, change descriptions) · `tests/Administration/compatibility.test.mjs` (request errors, translated counts) · the page itself: — no test; checked by hand in the browser, a Playwright suite does not exist yet |
+| B17 | `tests/Integration/EntryApiTest.php::testEntriesAreFilteredAndPagedByOperationAndRoot` · `::testNextPagesModeCountsOnlyAFewPagesAhead` · `tests/Administration/entries-page.test.mjs` (next-page detection, count modes of the requests, page and page size changes, return to page 1 from an empty later page, late answers, user options loaded on first opening and retried after a failure) · `tests/Administration/entries.test.mjs` (filter criteria, user options, group summaries, change descriptions) · `tests/Administration/compatibility.test.mjs` (request errors, translated counts) · the rendered page: — no test; checked by hand in the browser, a Playwright suite does not exist yet |
 | B18 | `tests/Administration/browser-findings.test.mjs` (retention input) · `tests/Integration/EntityWriteRecordingTest.php::testSettingsChangeAppliesToTheNextWrite` · `tests/Integration/SettingsApiTest.php` |
 | B19 | `tests/Integration/EntryApiTest.php::testEntriesAreReadOnly` · `::testListingNeedsTheViewerPrivilege` |
-| B20 | `tests/Integration/CleanupTaskTest.php::testExpiredEntriesAreDeleted` · `::testZeroKeepsEverything` |
+| B20 | `tests/Integration/CleanupTaskTest.php::testExpiredEntriesAreDeleted` · `::testZeroKeepsEverything` · `::testOwnSettingsEntriesNeverExpire` |
 | B21 | `tests/Integration/LifecycleTest.php::testDefaultsAfterInstall` · `tests/Unit/Service/DefaultSettingsTest.php::testPersonalFieldsAreRecordedWithoutValues` · `::testPersonalEntitiesAreRecordedWithoutValues` |
 | B22 | `tests/Integration/LifecycleTest.php::testUninstallDropsTheTable` |
 | B23 | `tests/Integration/EntityWriteRecordingTest.php::testEntryCarriesTheRootLabel` · `::testDeleteKeepsTheLabel` · `tests/Unit/LabelResolverTest.php::testMaskedFieldIsNeverTheLabel` · `::testMaskedFieldIsNeverTheLabelWhateverItsSpelling` |
@@ -320,7 +328,7 @@ flowchart TB
 | B26 | `tests/Administration/entries.test.mjs` (quick-filter criteria) · `tests/Administration/compatibility.test.mjs` (current user on 6.6 and 6.7) |
 | B27 | `tests/Administration/browser-findings.test.mjs` (record caption) · the buttons on the detail pages: — no test; checked by hand in the browser, a Playwright suite does not exist yet |
 | B28 | `tests/Integration/EntryApiTest.php::testEntryNeedsReadPrivilegeForItsRootEntity` · `::testRouteAndLoginEntriesNeedTheViewerPrivilegeOnly` · `::testSyncDeleteByCriteriaDoesNotRevealHiddenEntries` |
-| B29 | `tests/Integration/EntityWriteRecordingTest.php::testOwnSettingsChangeIsRecordedWithValues` · `tests/Integration/SettingsRecordingTest.php::testPartlyFailedSaveIsStillRecorded` · `::testFailedSaveDoesNotLeakIntoALaterChange` · `::testTrailSettingChangedByAnUnselectedIntegrationIsRecorded` |
+| B29 | `tests/Integration/EntityWriteRecordingTest.php::testOwnSettingsChangeIsRecordedWithValues` · `tests/Integration/SettingsRecordingTest.php::testPartlyFailedSaveIsStillRecorded` · `::testFailedSaveDoesNotLeakIntoALaterChange` · `::testTrailSettingChangedByAnUnselectedIntegrationIsRecorded` · `::testRenamingATrailSettingKeepsItsKeyAsLabel` · `tests/Integration/CleanupTaskTest.php::testOwnSettingsEntriesNeverExpire` |
 | B30 | `tests/Integration/EntityWriteRecordingTest.php::testAdministrationStateIsNeverRecorded` |
 | B31 | `tests/Integration/EntityWriteRecordingTest.php::testDraftVersionsAreRecordedWhenMerged` |
 | B32 | `tests/Integration/EntityWriteRecordingTest.php::testSettingsSavedThroughTheApiAreRecordedWithoutValues` |
@@ -337,10 +345,11 @@ flowchart TB
   operator's lists: `order_line_item.payload`, `document.config`, refund `reason`,
   promotion codes, and `custom_fields` in general.
 - **Retention.** 90 days is a proposal.
-- **Own-settings entries and retention.** They expire like any other entry; exempting
-  them is undecided.
-- **List performance on large tables.** The grouped listing with an exact total takes
-  seconds at several hundred thousand entries; counting less is undecided.
+- **List performance on large tables.** The list counts only a few pages ahead and
+  groups over an index, but still reads every matching entry. Measured at 300,000 entries
+  on MariaDB 10.11: under 0.1 s unfiltered for an administrator, about 0.4 s for a user
+  who sees only part of the trail, about 0.65 s when that user also filters on a common
+  entity. Not measured on MySQL.
 - **Shopware 6.7.** Checked by hand in the browser on 6.7.9 with a user in UTC. The date
   filters with a user in another time zone and the history action on an order are
   unchecked there.

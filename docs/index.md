@@ -2,7 +2,7 @@
 
 | Spec | Status | Coverage |
 |---|---|---|
-| [Admin audit trail](spec/admin-audit-trail.md) | accepted | 32/32 with a test; in part untested: B4 (synchronous handler), B17 (entries page), B27 (detail page buttons) |
+| [Admin audit trail](spec/admin-audit-trail.md) | accepted | 32/32 with a test; in part untested: B4 (synchronous handler), B17 (rendered entries page), B27 (detail page buttons) |
 
 ## Administration module
 

@@ -12,7 +12,8 @@ to what.
 - Integrations are off by default and can be added one by one.
 - Selected action routes (plugin lifecycle, cache clear, indexing) and logins can be
   recorded too.
-- Entries expire after a retention period (default 90 days).
+- Entries expire after a retention period (default 90 days), except those about the plugin's own
+  settings, which are kept.
 - A delete also records the translations, child entities and subcategories or variants
   the database removes with the record, but not assignments or search keywords.
 - Entries carry a readable label (product number, order number, …), are grouped per
