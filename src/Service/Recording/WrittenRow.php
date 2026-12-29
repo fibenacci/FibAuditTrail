@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Fib\AuditTrail\Service\Recording;
 
 use Fib\AuditTrail\Service\AuditAction;
+use Fib\AuditTrail\Service\DefaultSettings;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\System\SystemConfig\SystemConfigDefinition;
 
 /**
  * One written row by column name, IDs binary as the database holds them.
@@ -40,6 +42,26 @@ final class WrittenRow
     public function values(): array
     {
         return [...$this->before, ...$this->payload, ...$this->primaryKey];
+    }
+
+    /**
+     * The key of this plugin's setting the row holds, or held before a rename. Null for any other row.
+     */
+    public function ownSettingKey(): ?string
+    {
+        if ($this->entityName !== SystemConfigDefinition::ENTITY_NAME) {
+            return null;
+        }
+
+        foreach ([$this->values(), $this->before] as $values) {
+            $key = $values['configuration_key'] ?? null;
+
+            if (is_string($key) && str_starts_with($key, DefaultSettings::PREFIX)) {
+                return $key;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -124,6 +124,33 @@ final class SettingsRecordingTest extends IntegrationTestCase
         );
     }
 
+    public function testRenamingATrailSettingKeepsItsKeyAsLabel(): void
+    {
+        $token = $this->login();
+        $this->setting('recordLogins', true);
+        $id = self::service(Connection::class)->fetchOne(
+            'SELECT LOWER(HEX(`id`)) FROM `system_config` WHERE `configuration_key` = :key',
+            ['key' => self::KEY],
+        );
+        self::assertIsString($id);
+
+        $response = $this->send(
+            'PATCH',
+            '/api/system-config/' . $id,
+            ['configurationKey' => 'Acme.config.moved'],
+            $token,
+        );
+
+        self::assertSame(204, $response->getStatusCode(), (string) $response->getContent());
+        $entries = $this->settingEntries();
+        self::assertCount(1, $entries);
+        self::assertSame(self::KEY, $entries[0]->getLabel());
+        self::assertSame(
+            ['field' => 'configuration_key', 'old' => self::KEY, 'new' => 'Acme.config.moved'],
+            $this->changes($entries[0])['configuration_key'] ?? null,
+        );
+    }
+
     private function startAdminRequestOf(AdminApiSource $source): void
     {
         $this->startAdminRequest('api.action.core.save.system-config');

@@ -13,7 +13,6 @@ use Fib\AuditTrail\Core\Content\AuditTrailEntry\AuditTrailEntryDefinition;
 use Fib\AuditTrail\Service\AuditAction;
 use Fib\AuditTrail\Service\AuditTrailSettings;
 use Fib\AuditTrail\Service\ChangeListBuilder;
-use Fib\AuditTrail\Service\DefaultSettings;
 use Fib\AuditTrail\Service\LabelResolver;
 use JsonException;
 use Psr\Log\LoggerInterface;
@@ -24,7 +23,6 @@ use Shopware\Core\Framework\DataAbstractionLayer\EntityRepository;
 use Shopware\Core\Framework\DataAbstractionLayer\Field\PasswordField;
 use Shopware\Core\Framework\DataAbstractionLayer\Search\Criteria;
 use Shopware\Core\Framework\Uuid\Uuid;
-use Shopware\Core\System\SystemConfig\SystemConfigDefinition;
 use Shopware\Core\System\User\UserCollection;
 use Throwable;
 
@@ -34,9 +32,7 @@ use Throwable;
  * Entries are inserted with DBAL, so they raise no write event of their own.
  *
  * @phpstan-type Entry array{action: string, entity_name: string, entity_id: string, root_entity_name: string,
- *     root_entity_id: string|null, changes: string, fields: string}
- * @phpstan-type LabelledEntry array{action: string, entity_name: string, entity_id: string,
- *     root_entity_name: string, root_entity_id: string|null, changes: string, fields: string, label: string|null}
+ *     root_entity_id: string|null, changes: string, fields: string, label: string|null}
  */
 final class EntryRecorder
 {
@@ -54,15 +50,6 @@ final class EntryRecorder
         private readonly EntityRepository $userRepository,
         private readonly LoggerInterface $logger,
     ) {
-    }
-
-    public static function isOwnSetting(WrittenRow $row): bool
-    {
-        $key = $row->values()['configuration_key'] ?? null;
-
-        return $row->entityName === SystemConfigDefinition::ENTITY_NAME
-            && is_string($key)
-            && str_starts_with($key, DefaultSettings::PREFIX);
     }
 
     /**
@@ -174,7 +161,8 @@ final class EntryRecorder
      */
     private function entry(WrittenRow $row, array $written, Operation $operation): ?array
     {
-        $ownSetting = self::isOwnSetting($row);
+        $ownKey = $row->ownSettingKey();
+        $ownSetting = $ownKey !== null;
 
         if ($row->path === null && !$ownSetting) {
             return null;
@@ -196,6 +184,8 @@ final class EntryRecorder
             'root_entity_id' => $rootId,
             'changes' => json_encode($changes, \JSON_THROW_ON_ERROR | \JSON_PRESERVE_ZERO_FRACTION),
             'fields' => implode(' ', $this->changeListBuilder->fieldNames($changes)),
+            // The cleanup spares the entry by this label, so no list may drop it.
+            'label' => $ownKey === null ? null : mb_substr($ownKey, 0, 255),
         ];
     }
 
@@ -256,7 +246,7 @@ final class EntryRecorder
      *
      * @param list<Entry> $entries
      *
-     * @return list<LabelledEntry>
+     * @return list<Entry>
      */
     private function withLabels(array $entries, Operation $operation): array
     {
@@ -280,12 +270,12 @@ final class EntryRecorder
 
         return array_map(static fn (array $entry): array => [
             ...$entry,
-            'label' => $labels[$entry['root_entity_name']][$entry['root_entity_id'] ?? ''] ?? null,
+            'label' => $entry['label'] ?? $labels[$entry['root_entity_name']][$entry['root_entity_id'] ?? ''] ?? null,
         ], $entries);
     }
 
     /**
-     * @param list<LabelledEntry> $entries
+     * @param list<Entry> $entries
      *
      * @throws Throwable
      */
@@ -328,7 +318,7 @@ final class EntryRecorder
     }
 
     /**
-     * @param LabelledEntry $entry
+     * @param Entry $entry
      * @param array<string, string|null> $common
      */
     private function insert(Connection $connection, array $entry, array $common): void
