@@ -1,7 +1,7 @@
 ---
 status: accepted
 plugin: FibAuditTrail
-last-reviewed: 2026-12-29
+last-reviewed: 2026-12-30
 ---
 
 # Admin audit trail
@@ -106,7 +106,7 @@ for a limited time, and a missed entry is an error to fix, not a breach.
   entities the shop knows, without translations, assignments and the never-recorded
   ones; the list *fields without values*; the integrations to record; the
   list *recorded routes*, chosen from the Admin API action routes; the login switch;
-  and the retention period. A change applies to the next write without a deploy or
+  the retention period; and whether the dashboard shows the card of B33. A change applies to the next write without a deploy or
   cache clear.
 - **B19** The Admin API rejects creating, changing and deleting entries.
 
@@ -134,8 +134,10 @@ for a limited time, and a missed entry is an error to fix, not a breach.
   single entries.
 - **B25** The search field of the entries list finds entries by label, entity ID, user
   name and changed field name.
-- **B26** The quick filters *My changes*, *Today* and *Deletions only* each apply with
-  one click and combine with each other and with the other filters.
+- **B26** The quick filters *My changes*, *Today*, *Last 7 days*, *Last 30 days* and
+  *Deletions only* each apply with one click and combine with each other and with the
+  other filters; of the three periods one is active at a time. A period includes today
+  and starts with its first day in the time zone of the user's profile.
 - **B27** The detail pages of product, customer, order and category offer a *History*
   action to users holding the viewer privilege; it opens the entries list filtered to
   that record.
@@ -161,17 +163,28 @@ for a limited time, and a missed entry is an error to fix, not a breach.
 - **B32** A setting saved through the administration is recorded as a write to
   `system_config`, although Shopware stores it without the DAL.
 
+### Dashboard
+
+- **B33** The dashboard of the administration shows, to users holding the viewer
+  privilege, a card with the five newest operations other than logins: time, user,
+  action, entity and label, limited as B28 limits the list. A label opens the entries list filtered to that
+  record, a link below opens the whole list. With *Show on the dashboard* switched off
+  the card is absent for everyone.
+- **B34** While the dashboard is open and its browser tab visible, the card loads its
+  rows again every 60 seconds, and at once when the tab becomes visible again. A reload
+  that fails keeps the rows shown.
+
 ## Interface
 
 | Element | Value |
 |---|---|
 | Entity | `fib_audit_trail_entry`: `action` (`created` / `updated` / `deleted` / `called` / `login` / `login_failed`), `entity_name`, `entity_id` (string; the joined key parts for an assignment), `root_entity_name`, `root_entity_id`, `label`, `operation_id`, `route_name`, `user_id`, `user_name`, `integration_id`, `changes` (JSON), `fields` (the changed field names, space-separated, for search), `created_at`; indexed on (`operation_id`, `root_entity_name`, `root_entity_id`, `created_at`, `entity_name`), (`root_entity_name`, `root_entity_id`, `created_at`), (`user_id`, `created_at`), `entity_name`, `entity_id`, `label` and `created_at` |
 | `changes` | list of `{ field, old?, new?, truncated? }`; for `called` an object of the route parameters, `status` and, if a parameter was cut, `truncated: true`; for `login` and `login_failed` `{"confirmation": true}` on a password confirmation, else `null` |
-| Settings | `FibAuditTrail.config.`: `recordedEntities`, `namesOnlyEntities`, `namesOnlyFields`, `integrationIds`, `recordedRoutes`, `recordLogins` (bool), `retentionDays` (int) |
+| Settings | `FibAuditTrail.config.`: `recordedEntities`, `namesOnlyEntities`, `namesOnlyFields`, `integrationIds`, `recordedRoutes`, `recordLogins` (bool), `retentionDays` (int), `showDashboardCard` (bool; without a stored value the card shows) |
 | Scheduled task | `fib_audit_trail.cleanup`, daily |
 | ACL | `fib_audit_trail.viewer`, `fib_audit_trail.editor` |
 | Admin API | `GET`/`POST /api/_action/fib-audit-trail/settings` (read: viewer, write: editor; a write is validated as a whole and rejected with `400` and a pointer per invalid key), `GET /api/_action/fib-audit-trail/options` (editor): the selectable entities and routes; entries are read through the entity API `fib-audit-trail-entry`; the module lists them grouped, with `total-count-mode: 2` |
-| Admin module | Settings → Audit trail, tabs *Entries* and *Settings*; the entries route accepts `rootEntityId` as a query filter, which the *History* action uses |
+| Admin module | Settings → Audit trail, tabs *Entries* and *Settings*; the entries route accepts `rootEntityId` as a query filter, which the *History* action and the dashboard card use; the card sits on the dashboard below the two intro cards |
 
 ### Defaults after installation
 
@@ -183,6 +196,7 @@ for a limited time, and a missed entry is an error to fix, not a breach.
 | *Recorded routes* | `api.extension.install`, `.uninstall`, `.activate`, `.deactivate`, `.update`, `.remove`, `api.action.cache.delete`, `api.action.indexing` | actions that change the shop without an entity write |
 | Integrations | none | see Constraints |
 | Retention | 90 days | |
+| Dashboard card | shown | |
 
 ### Flow
 
@@ -325,13 +339,15 @@ flowchart TB
 | B23 | `tests/Integration/EntityWriteRecordingTest.php::testEntryCarriesTheRootLabel` · `::testDeleteKeepsTheLabel` · `tests/Unit/LabelResolverTest.php::testMaskedFieldIsNeverTheLabel` · `::testMaskedFieldIsNeverTheLabelWhateverItsSpelling` |
 | B24 | `tests/Integration/EntityWriteRecordingTest.php::testEntriesOfOneRequestShareTheOperationId` · `tests/Integration/EntryApiTest.php::testEntriesAreFilteredAndPagedByOperationAndRoot` |
 | B25 | `tests/Integration/EntryApiTest.php::testSearchFindsByLabelIdUserAndField` · `tests/E2E/entries.test.mjs` (search field, by label) |
-| B26 | `tests/Administration/entries.test.mjs` (quick-filter criteria) · `tests/Administration/compatibility.test.mjs` (current user on 6.6 and 6.7) · `tests/E2E/entries.test.mjs` (*Deletions only* with the record filter) |
+| B26 | `tests/Administration/entries.test.mjs` (quick-filter criteria) · `tests/Administration/compatibility.test.mjs` (current user on 6.6 and 6.7) · `tests/E2E/entries.test.mjs` (*Deletions only* with the record filter) · `tests/Administration/entries.test.mjs` (periods replace each other, start of a period) |
 | B27 | `tests/Administration/browser-findings.test.mjs` (record caption) · `tests/E2E/history.test.mjs` (product and category) · the buttons on the customer and order detail pages: — no test; checked by hand in the browser, the suite seeds no customer or order |
 | B28 | `tests/Integration/EntryApiTest.php::testEntryNeedsReadPrivilegeForItsRootEntity` · `::testRouteAndLoginEntriesNeedTheViewerPrivilegeOnly` · `::testSyncDeleteByCriteriaDoesNotRevealHiddenEntries` |
 | B29 | `tests/Integration/EntityWriteRecordingTest.php::testOwnSettingsChangeIsRecordedWithValues` · `tests/Integration/SettingsRecordingTest.php::testPartlyFailedSaveIsStillRecorded` · `::testFailedSaveDoesNotLeakIntoALaterChange` · `::testTrailSettingChangedByAnUnselectedIntegrationIsRecorded` · `::testRenamingATrailSettingKeepsItsKeyAsLabel` · `tests/Integration/CleanupTaskTest.php::testOwnSettingsEntriesNeverExpire` |
 | B30 | `tests/Integration/EntityWriteRecordingTest.php::testAdministrationStateIsNeverRecorded` |
 | B31 | `tests/Integration/EntityWriteRecordingTest.php::testDraftVersionsAreRecordedWhenMerged` |
 | B32 | `tests/Integration/EntityWriteRecordingTest.php::testSettingsSavedThroughTheApiAreRecordedWithoutValues` |
+| B33 | `tests/E2E/dashboard.test.mjs` (rows, link to the record, absent when switched off) · `tests/Administration/dashboard.test.mjs` (criteria of the card) · `tests/Integration/SettingsApiTest.php::testDashboardCardShowsUnlessSwitchedOff` |
+| B34 | `tests/Administration/dashboard.test.mjs` (interval, hidden tab, tab visible again, stop) |
 
 ## Open
 
