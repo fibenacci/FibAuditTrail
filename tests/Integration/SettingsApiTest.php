@@ -6,6 +6,7 @@ namespace Fib\AuditTrail\Tests\Integration;
 
 use Fib\AuditTrail\Service\DefaultSettings;
 use Shopware\Core\Framework\Uuid\Uuid;
+use Shopware\Core\System\SystemConfig\SystemConfigService;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -73,6 +74,7 @@ final class SettingsApiTest extends IntegrationTestCase
             'recordedRoutes' => ['api.action.cache.delete'],
             'recordLogins' => false,
             'retentionDays' => 0,
+            'showDashboardCard' => false,
         ];
 
         self::assertSame($values, $this->json($this->send('POST', self::SETTINGS, $values, $token)));
@@ -96,6 +98,22 @@ final class SettingsApiTest extends IntegrationTestCase
             static fn ($entry): string => $entry->getAction(),
             $this->entries('userId', $this->userId),
         ));
+    }
+
+    public function testDashboardCardShowsUnlessSwitchedOff(): void
+    {
+        $token = $this->login(self::EDITOR);
+        $shown = fn (): mixed => $this->json($this->send('GET', self::SETTINGS, [], $token))['showDashboardCard'];
+
+        // As on an installation from before the setting existed.
+        self::service(SystemConfigService::class)->delete(DefaultSettings::PREFIX . 'showDashboardCard');
+        self::assertTrue($shown());
+
+        $this->send('POST', self::SETTINGS, ['showDashboardCard' => false], $token);
+        self::assertFalse($shown());
+
+        self::assertSame(400, $this->send('POST', self::SETTINGS, ['showDashboardCard' => 'no'], $token)->getStatusCode());
+        self::assertFalse($shown());
     }
 
     public function testAStaleSavedValueCanBeSavedAgain(): void

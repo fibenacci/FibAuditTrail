@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 const util = '../../src/Resources/app/administration/src/module/fib-audit-trail/util';
-const { dayBoundary, startOfToday } = await import(`${util}/date.js`);
+const { dayBoundary, startOfDaysAgo } = await import(`${util}/date.js`);
 const filters = await import(`${util}/entry-filters.js`);
 const { describeChanges } = await import(`${util}/entry-format.js`);
 const { errorsByKey, selectOptions } = await import(`${util}/settings.js`);
@@ -13,12 +13,12 @@ const Criteria = {
     multi: (operator, queries) => ({ type: 'multi', operator, queries }),
 };
 const ID = 'a'.repeat(32);
-const noDates = { from: null, to: null, today: null };
+const noDates = { from: null, to: null, since: null };
 
 test('quick filters combine with each other and with the other filters', () => {
     const result = filters.buildFilters(
         { action: 'updated', userId: 'other', mine: true, deletions: true },
-        { ...noDates, today: 'T' },
+        { ...noDates, since: 'T' },
         'me',
         Criteria,
     );
@@ -75,7 +75,30 @@ test('day boundaries follow the time zone, across clock changes too', () => {
     assert.equal(dayBoundary('2026-03-29T00:00:00+00:00', 'start', 'Europe/Berlin'), '2026-03-28T23:00:00.000Z');
     assert.equal(dayBoundary('2026-03-29', 'end', 'Europe/Berlin'), '2026-03-29T21:59:59.999Z');
     assert.equal(dayBoundary(null, 'start', 'UTC'), null);
-    assert.equal(startOfToday('Europe/Berlin', new Date('2026-12-28T23:30:00Z')), '2026-12-28T23:00:00.000Z');
+    assert.equal(startOfDaysAgo(0, 'Europe/Berlin', new Date('2026-12-28T23:30:00Z')), '2026-12-28T23:00:00.000Z');
+});
+
+test('a period starts with its first day in the time zone, across months and clock changes', () => {
+    const now = new Date('2026-04-02T10:00:00Z');
+
+    // Seven days including today; the clock changed on 29 March.
+    assert.equal(startOfDaysAgo(6, 'Europe/Berlin', now), '2026-03-26T23:00:00.000Z');
+    assert.equal(startOfDaysAgo(29, 'Europe/Berlin', now), '2026-03-03T23:00:00.000Z');
+    assert.equal(startOfDaysAgo(6, 'UTC', now), '2026-03-27T00:00:00.000Z');
+});
+
+test('a period replaces the other periods and leaves the other quick filters', () => {
+    const state = { mine: true, today: true, last7Days: false, last30Days: false, deletions: true };
+    const clicked = { ...state, ...filters.quickFilterChange(state, 'last7Days') };
+
+    assert.deepEqual(clicked, { mine: true, today: false, last7Days: true, last30Days: false, deletions: true });
+    assert.equal(filters.activePeriodDays(clicked), 6);
+
+    const off = { ...clicked, ...filters.quickFilterChange(clicked, 'last7Days') };
+
+    assert.equal(filters.activePeriodDays(off), null);
+    assert.deepEqual(filters.quickFilterChange(off, 'mine'), { mine: false });
+    assert.equal(filters.activePeriodDays({ last30Days: true }), 29);
 });
 
 test('saved values stay selectable and errors are keyed by their pointer', () => {

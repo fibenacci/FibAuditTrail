@@ -131,3 +131,20 @@ test('the deletions quick filter keeps only the delete and combines with the rec
     await deletions.click();
     await expect(rows(page)).toHaveCount(2);
 });
+
+test('a period quick filter replaces the other period', async ({ page }) => {
+    const id = await product('E2E period');
+    const period = (name) => page.locator(`.fib-audit-trail-entries__quick-filter--${name}`);
+
+    await page.goto(entriesPath({ rootEntityName: 'product', rootEntityId: id }));
+    await expect(rows(page)).toHaveCount(1);
+
+    await period('last7Days').click();
+    await expect(period('last7Days')).toHaveAttribute('aria-pressed', 'true');
+    await expect(rows(page)).toHaveCount(1);
+
+    await period('today').click();
+    await expect(period('today')).toHaveAttribute('aria-pressed', 'true');
+    await expect(period('last7Days')).toHaveAttribute('aria-pressed', 'false');
+    await expect(rows(page)).toHaveCount(1);
+});
