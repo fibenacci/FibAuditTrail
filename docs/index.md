@@ -2,7 +2,7 @@
 
 | Spec | Status | Coverage |
 |---|---|---|
-| [Admin audit trail](spec/admin-audit-trail.md) | accepted | 32/32 with a test; in part untested: B4 (synchronous handler), B27 (history button on customer and order) |
+| [Admin audit trail](spec/admin-audit-trail.md) | accepted | 34/34 with a test; in part untested: B4 (synchronous handler), B27 (history button on customer and order) |
 
 ## Administration module
 
@@ -12,6 +12,7 @@
 | Routes | `fib.audit.trail.index.entries` (query `rootEntityName`, `rootEntityId`), `fib.audit.trail.index.settings` |
 | ACL roles | `fib_audit_trail.viewer`, `fib_audit_trail.editor` |
 | *History* action | overrides of the product, customer, order and category detail pages |
+| Dashboard card | `fib-audit-trail-dashboard-card`, placed by an override of `sw-dashboard-index` (block `sw_dashboard_index_content_info_grid`); setting `showDashboardCard` |
 
 Tests of the module's logic, and ESLint on its sources:
 

@@ -19,6 +19,7 @@ to what.
 - Entries carry a readable label (product number, order number, …), are grouped per
   save and searchable.
 - *History* action on product, customer, order and category detail pages.
+- A card on the dashboard with the five latest changes, reloaded every minute; it can be switched off.
 
 Pre-release (0.1.0). The contract is
 [docs/spec/admin-audit-trail.md](docs/spec/admin-audit-trail.md).
@@ -56,6 +57,7 @@ Settings → Audit trail → Settings.
 | Recorded routes | Admin API action routes to record |
 | Logins | record successful and failed administration logins |
 | Retention | days until an entry is deleted; `0` keeps entries |
+| Dashboard | show the card with the latest changes on the dashboard |
 
 ## Permissions
 
