@@ -3,6 +3,37 @@ const HEX_ID = /^[0-9a-f]{32}$/;
 
 export const REQUEST_ACTIONS = ['called', 'login', 'login_failed'];
 
+/** The period quick filters, with the days before today each one reaches back. */
+export const PERIODS = { today: 0, last7Days: 6, last30Days: 29 };
+
+/** A click on a quick filter: it toggles, and a period switches the other periods off. */
+export function quickFilterChange(state, name) {
+    const others = name in PERIODS ? Object.keys(PERIODS).filter((period) => period !== name) : [];
+
+    return { ...Object.fromEntries(others.map((period) => [period, false])), [name]: !state[name] };
+}
+
+/** How many days the active period reaches back, or null without one. */
+export function activePeriodDays(state) {
+    const period = Object.keys(PERIODS).find((name) => state[name]);
+
+    return period ? PERIODS[period] : null;
+}
+
+/** The newest changes and calls, one row per operation and root entity, without logins and any count. */
+export function latestCriteria(Criteria, limit) {
+    const criteria = new Criteria(1, limit);
+
+    criteria.addFilter(Criteria.not('AND', [Criteria.equalsAny('action', ['login', 'login_failed'])]));
+    criteria.addGrouping('operationId');
+    criteria.addGrouping('rootEntityName');
+    criteria.addGrouping('rootEntityId');
+    criteria.addSorting(Criteria.sort('createdAt', 'DESC'));
+    criteria.setTotalCountMode(0);
+
+    return criteria;
+}
+
 export function isUuid(value) {
     return typeof value === 'string' && HEX_ID.test(value);
 }
@@ -22,7 +53,7 @@ export function recordFromQuery(query) {
  * Every filter narrows the others. `dates` holds the already converted boundaries.
  *
  * @param {object} state record, entityName, action, userId, entityId, mine, deletions
- * @param {object} dates from, to, today
+ * @param {object} dates from, to, since
  * @param {string|null} currentUserId
  * @param {object} Criteria
  */
@@ -55,8 +86,8 @@ export function buildFilters(state, dates, currentUserId, Criteria) {
         filters.push(Criteria.range('createdAt', range));
     }
 
-    if (dates.today) {
-        filters.push(Criteria.range('createdAt', { gte: dates.today }));
+    if (dates.since) {
+        filters.push(Criteria.range('createdAt', { gte: dates.since }));
     }
 
     // A child entity (translation, price) is never a root, so both names have to match.

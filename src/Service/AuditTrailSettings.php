@@ -69,6 +69,16 @@ final class AuditTrailSettings
     }
 
     /**
+     * An installation from before this setting existed has no value for it.
+     */
+    public function isDashboardCardShown(): bool
+    {
+        $value = $this->systemConfig->get(DefaultSettings::PREFIX . 'showDashboardCard');
+
+        return is_bool($value) ? $value : DefaultSettings::VALUES['showDashboardCard'];
+    }
+
+    /**
      * @return list<string>
      */
     private function getList(string $name): array

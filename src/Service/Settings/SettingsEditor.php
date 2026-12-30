@@ -17,7 +17,7 @@ use Symfony\Component\Validator\ConstraintViolationList;
  *
  * @phpstan-type Settings array{recordedEntities: list<string>, namesOnlyEntities: list<string>,
  *     namesOnlyFields: list<string>, integrationIds: list<string>, recordedRoutes: list<string>,
- *     recordLogins: bool, retentionDays: int}
+ *     recordLogins: bool, retentionDays: int, showDashboardCard: bool}
  */
 final class SettingsEditor
 {
@@ -41,6 +41,7 @@ final class SettingsEditor
             'recordedRoutes' => $this->settings->getRecordedRoutes(),
             'recordLogins' => $this->settings->isLoginRecorded(),
             'retentionDays' => $this->settings->getRetentionDays(),
+            'showDashboardCard' => $this->settings->isDashboardCardShown(),
         ];
     }
 
@@ -100,7 +101,7 @@ final class SettingsEditor
     private function error(string $name, mixed $value, array $current): ?string
     {
         return match ($name) {
-            'recordLogins' => is_bool($value) ? null : 'A boolean is expected.',
+            'recordLogins', 'showDashboardCard' => is_bool($value) ? null : 'A boolean is expected.',
             'retentionDays' => is_int($value) && $value >= 0 ? null : 'A whole number of at least 0 is expected.',
             default => $this->listError($name, $value, $current),
         };

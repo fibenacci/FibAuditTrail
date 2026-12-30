@@ -91,6 +91,19 @@
                 >{{ errors.recordLogins }}</p>
             </div>
 
+            <div class="fib-audit-trail-settings__show-dashboard-card">
+                <sw-switch-field
+                    :label="$tc('fib-audit-trail.settings.showDashboardCard')"
+                    :value="settings.showDashboardCard"
+                    @update:value="settings.showDashboardCard = $event"
+                />
+                <p
+                    v-if="errors.showDashboardCard"
+                    class="fib-audit-trail-settings__error"
+                    role="alert"
+                >{{ errors.showDashboardCard }}</p>
+            </div>
+
             <div class="fib-audit-trail-settings__retention-days">
                 {# A text field: the number field turns an empty or negative value into 0, which keeps everything. #}
                 <sw-text-field

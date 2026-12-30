@@ -6,6 +6,7 @@ export const SETTING_KEYS = [
     'recordedRoutes',
     'recordLogins',
     'retentionDays',
+    'showDashboardCard',
 ];
 
 /** A saved value stays listed after its entity or route is gone. */

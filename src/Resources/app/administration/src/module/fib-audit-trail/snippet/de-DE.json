@@ -25,7 +25,7 @@
             "record": "Verlauf von",
             "removeRecord": "Filter entfernen: Verlauf von {record}"
         },
-        "quickFilter": { "mine": "Meine Änderungen", "today": "Heute", "deletions": "Nur Löschungen" },
+        "quickFilter": { "mine": "Meine Änderungen", "today": "Heute", "last7Days": "Letzte 7 Tage", "last30Days": "Letzte 30 Tage", "deletions": "Nur Löschungen" },
         "pagination": {
             "label": "Seiten der Einträge",
             "previous": "Zurück",
@@ -65,6 +65,7 @@
             "integrationIds": "Aufgezeichnete Integrationen",
             "recordedRoutes": "Aufgezeichnete Routen",
             "recordLogins": "Anmeldungen an der Administration aufzeichnen",
+            "showDashboardCard": "Letzte Änderungen auf dem Dashboard anzeigen",
             "retentionDays": "Aufbewahrung in Tagen",
             "retentionDaysHint": "0 behält Einträge unbegrenzt.",
             "retentionDaysInvalid": "Bitte eine ganze Anzahl von Tagen ab 0 eingeben.",
@@ -72,6 +73,7 @@
             "saveError": "Die Einstellungen konnten nicht gespeichert werden.",
             "loadError": "Die Einstellungen konnten nicht geladen werden."
         },
+        "dashboard": { "title": "Letzte Änderungen", "showAll": "Alle Einträge anzeigen" },
         "history": { "button": "Verlauf" }
     },
     "sw-privileges": {

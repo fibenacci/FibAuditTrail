@@ -1,5 +1,6 @@
 import './acl';
 import './component/fib-audit-trail-changes';
+import './component/fib-audit-trail-dashboard-card';
 import './component/fib-audit-trail-history-button';
 import './page/fib-audit-trail-index';
 import './page/fib-audit-trail-entries';

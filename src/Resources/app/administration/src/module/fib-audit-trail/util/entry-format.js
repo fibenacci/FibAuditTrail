@@ -84,6 +84,15 @@ function settingKey(entry) {
     return change?.new ?? change?.old ?? null;
 }
 
+/** Who an entry is by; `translate` turns a key below `fib-audit-trail.entries` into its text. */
+export function userText(entry, translate) {
+    if (entry.integrationId) {
+        return translate('integration');
+    }
+
+    return entry.userName || translate('noUser');
+}
+
 /** Tells the rows' toggles apart for a screen reader. */
 export function toggleName(entry, prefix, time, position) {
     const { entity, label } = rowDisplay(entry);

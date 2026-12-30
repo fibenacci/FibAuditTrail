@@ -1,0 +1,66 @@
+{% block fib_audit_trail_dashboard_card %}
+<sw-card
+    v-if="entries"
+    class="fib-audit-trail-dashboard-card"
+    position-identifier="fib-audit-trail-dashboard-card"
+    :title="$tc('fib-audit-trail.dashboard.title')"
+>
+    <p
+        v-if="entries.length === 0"
+        class="fib-audit-trail-dashboard-card__empty"
+    >
+        {{ $tc('fib-audit-trail.entries.empty') }}
+    </p>
+
+    <div
+        v-else
+        class="fib-audit-trail-dashboard-card__scroll"
+        role="region"
+        tabindex="0"
+        :aria-label="$tc('fib-audit-trail.dashboard.title')"
+    >
+        <table
+            class="fib-audit-trail-dashboard-card__table"
+            :aria-label="$tc('fib-audit-trail.dashboard.title')"
+        >
+            <thead>
+                <tr>
+                    <th scope="col">{{ $tc('fib-audit-trail.entries.time') }}</th>
+                    <th scope="col">{{ $tc('fib-audit-trail.entries.user') }}</th>
+                    <th scope="col">{{ $tc('fib-audit-trail.entries.action') }}</th>
+                    <th scope="col">{{ $tc('fib-audit-trail.entries.entity') }}</th>
+                    <th scope="col">{{ $tc('fib-audit-trail.entries.record') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr
+                    v-for="entry in entries"
+                    :key="rowKey(entry)"
+                    class="fib-audit-trail-dashboard-card__row"
+                >
+                    <td>{{ dateFilter(entry.createdAt, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) }}</td>
+                    <td>{{ userLabel(entry) }}</td>
+                    <td>{{ actionLabel(entry.action) }}</td>
+                    <td>{{ rowDisplay(entry).entity || '—' }}</td>
+                    <td class="fib-audit-trail-dashboard-card__record">
+                        <router-link
+                            v-if="entry.rootEntityId"
+                            :to="historyRoute(entry)"
+                        >
+                            {{ rowDisplay(entry).label }}
+                        </router-link>
+                        <template v-else>{{ rowDisplay(entry).label || '—' }}</template>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <router-link
+        class="fib-audit-trail-dashboard-card__all"
+        :to="{ name: 'fib.audit.trail.index.entries' }"
+    >
+        {{ $tc('fib-audit-trail.dashboard.showAll') }}
+    </router-link>
+</sw-card>
+{% endblock %}

@@ -3,6 +3,7 @@ import './override/sw-product-detail';
 import './override/sw-customer-detail';
 import './override/sw-order-detail';
 import './override/sw-category-detail';
+import './override/sw-dashboard-index';
 
 import FibAuditTrailApiService from './core/service/api/fib-audit-trail.api.service';
 

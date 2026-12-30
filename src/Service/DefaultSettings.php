@@ -88,5 +88,6 @@ final class DefaultSettings
         ],
         'recordLogins' => true,
         'retentionDays' => 90,
+        'showDashboardCard' => true,
     ];
 }

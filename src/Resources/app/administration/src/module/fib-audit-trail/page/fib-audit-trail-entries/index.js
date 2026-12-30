@@ -1,11 +1,14 @@
 import template from './fib-audit-trail-entries.html.twig';
 import './fib-audit-trail-entries.scss';
-import { dayBoundary, startOfToday } from '../../util/date';
+import { dayBoundary, startOfDaysAgo } from '../../util/date';
 import { rethrowUnexpected } from '../../util/errors';
 import {
+    PERIODS,
     REQUEST_ACTIONS,
+    activePeriodDays,
     buildFilters,
     groupSummaries,
+    quickFilterChange,
     recordCaption,
     recordFromQuery,
     recordLabel,
@@ -14,7 +17,7 @@ import {
     userOptions,
     userOptionsCriteria,
 } from '../../util/entry-filters';
-import { detailName, detailRecord, rowDisplay, toggleName } from '../../util/entry-format';
+import { detailName, detailRecord, rowDisplay, toggleName, userText } from '../../util/entry-format';
 import { PAGE_SIZES, fallbackPage, hasNextPage } from '../../util/pagination';
 import { currentUser } from '../../util/session';
 
@@ -64,6 +67,8 @@ Component.register('fib-audit-trail-entries', {
             entityId: '',
             mine: false,
             today: false,
+            last7Days: false,
+            last30Days: false,
             deletions: false,
         };
     },
@@ -100,7 +105,7 @@ Component.register('fib-audit-trail-entries', {
         },
 
         quickFilters() {
-            return ['mine', 'today', 'deletions'];
+            return ['mine', ...Object.keys(PERIODS), 'deletions'];
         },
 
         dateFilter() {
@@ -178,10 +183,11 @@ Component.register('fib-audit-trail-entries', {
         baseCriteria(page, limit) {
             const criteria = new Criteria(page, limit);
             const timeZone = this.currentUser?.timeZone ?? 'UTC';
+            const days = activePeriodDays(this);
             const dates = {
                 from: dayBoundary(this.dateFrom, 'start', timeZone),
                 to: dayBoundary(this.dateTo, 'end', timeZone),
-                today: this.today ? startOfToday(timeZone) : null,
+                since: days === null ? null : startOfDaysAgo(days, timeZone),
             };
 
             buildFilters(this, dates, this.currentUser?.id, Criteria)
@@ -309,7 +315,7 @@ Component.register('fib-audit-trail-entries', {
         },
 
         toggleQuickFilter(name) {
-            this[name] = !this[name];
+            Object.assign(this, quickFilterChange(this, name));
             this.reload();
         },
 
@@ -340,11 +346,7 @@ Component.register('fib-audit-trail-entries', {
         },
 
         userLabel(entry) {
-            if (entry.integrationId) {
-                return this.$tc('fib-audit-trail.entries.integration');
-            }
-
-            return entry.userName || this.$tc('fib-audit-trail.entries.noUser');
+            return userText(entry, (key) => this.$tc(`fib-audit-trail.entries.${key}`));
         },
 
         async toggleRow(entry) {

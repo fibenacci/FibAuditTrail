@@ -42,8 +42,10 @@ export function dayBoundary(day, boundary, timeZone) {
     return new Date(wallClock - offsetAt(guess, timeZone)).toISOString();
 }
 
-export function startOfToday(timeZone, now = new Date()) {
+/** The start of the day `days` before today; 0 is today. */
+export function startOfDaysAgo(days, timeZone, now = new Date()) {
     const p = partsIn(now, timeZone);
+    const day = new Date(Date.UTC(p.year, p.month - 1, p.day - days)).toISOString();
 
-    return dayBoundary(`${p.year}-${p.month}-${p.day}`, 'start', timeZone);
+    return dayBoundary(day, 'start', timeZone);
 }
