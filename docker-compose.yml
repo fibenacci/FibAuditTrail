@@ -67,8 +67,6 @@ services:
         volumes:
             - ./src:/var/www/html/custom/plugins/FibAuditTrail/src
             - ./composer.json:/var/www/html/custom/plugins/FibAuditTrail/composer.json:ro
-            # As in a shop that holds the whole repository: the build reads this file for every source below it.
-            - ./package.json:/var/www/html/custom/plugins/FibAuditTrail/package.json:ro
 
     # The same for Shopware 6.7: `make shop-up SHOP_SERVICE=shopware67`, and so on for the other shop targets.
     # Its start-up changes the owner of every file below the web root, so the mount is not read-only.
@@ -89,7 +87,6 @@ services:
         volumes:
             - ./src:/var/www/html/custom/plugins/FibAuditTrail/src
             - ./composer.json:/var/www/html/custom/plugins/FibAuditTrail/composer.json
-            - ./package.json:/var/www/html/custom/plugins/FibAuditTrail/package.json
 
 volumes:
     shop:

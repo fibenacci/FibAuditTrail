@@ -21,7 +21,7 @@ updates:
           - dependency-name: '*'
             update-types: ['version-update:semver-major', 'version-update:semver-minor']
     - package-ecosystem: npm
-      directory: /
+      directory: /tests
       schedule:
           interval: monthly
       # @eslint/js needs the eslint of its own major version.

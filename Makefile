@@ -38,9 +38,10 @@ test-integration: ## Run the integration tests in a fresh test database
 test-admin: ## Run the administration tests
 	docker compose --profile tools run --rm node node --test "tests/Administration/*.test.mjs"
 
-# The node service mounts the sources read-only, so the dev tools go to /node_modules, where Node looks last.
+# The dev tools are installed to /node_modules, where Node looks last: the node service mounts the sources
+# read-only. Their package.json lives in tests/, as Shopware 6.7 installs one in the plugin's root with every build.
 lint-admin: ## Lint the administration sources and their tests
-	docker compose --profile tools run --rm node sh -c 'cp package.json package-lock.json / && npm ci --prefix / --no-audit --no-fund --loglevel=error && /node_modules/.bin/eslint .'
+	docker compose --profile tools run --rm node sh -c 'cp tests/package.json tests/package-lock.json / && npm ci --prefix / --no-audit --no-fund --loglevel=error && /node_modules/.bin/eslint .'
 
 validate: ## Check composer.json, the workflows, the Dockerfile, the install script and the compose file
 	docker run --rm -v "$(CURDIR):/app:ro" -w /app composer:2.11.4 validate --strict --no-check-version
@@ -68,7 +69,7 @@ shop-admin: ## Rebuild the plugin's administration in the local Shopware after a
 	$(SHOP) bin/console cache:clear
 
 test-e2e: ## Run the browser tests against the local Shopware, after shop-up and shop-install
-	docker compose --profile shop --profile tools run --rm -e CI -e SHOP_URL=http://$(SHOP_SERVICE) playwright sh -c 'cp package.json package-lock.json / && npm ci --prefix / --no-audit --no-fund --loglevel=error && /node_modules/.bin/playwright test'
+	docker compose --profile shop --profile tools run --rm -e CI -e SHOP_URL=http://$(SHOP_SERVICE) playwright sh -c 'cp tests/package.json tests/package-lock.json / && npm ci --prefix / --no-audit --no-fund --loglevel=error && /node_modules/.bin/playwright test'
 
 shop-down: ## Stop the local Shopware and drop its data
 	docker compose --profile shop rm -sfv $(SHOP_SERVICE)

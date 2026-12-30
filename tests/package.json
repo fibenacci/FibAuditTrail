@@ -1,7 +1,7 @@
 {
     "name": "fib-audit-trail-dev",
     "private": true,
-    "description": "Dev tools for the administration sources. Nothing here ships with the plugin.",
+    "description": "Dev tools for linting and the browser tests. Not in the plugin's root, where Shopware would install it.",
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@playwright/test": "1.66.1",
