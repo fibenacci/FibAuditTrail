@@ -26,6 +26,11 @@ test('the dashboard lists the newest change and leads to the history of its reco
     const id = await api.createProduct(`E2E dashboard ${Date.now()}`);
     products.push(id);
 
+    // More operations than the card has rows, whatever a fresh shop holds.
+    for (let stock = 11; stock <= 15; stock += 1) {
+        await api.call('PATCH', `/product/${id}`, { stock });
+    }
+
     await page.goto('/admin#/sw/dashboard/index');
 
     const newest = card(page).locator('.fib-audit-trail-dashboard-card__row').first();
@@ -37,7 +42,7 @@ test('the dashboard lists the newest change and leads to the history of its reco
     await newest.getByRole('link', { name: productNumber(id) }).click();
 
     await expect(page.locator('.fib-audit-trail-entries__record-filter-caption')).toContainText(productNumber(id));
-    await expect(page.locator('.fib-audit-trail-entries__row')).toHaveCount(1);
+    await expect(page.locator('.fib-audit-trail-entries__row')).toHaveCount(6);
 });
 
 test('the dashboard has no card once it is switched off', async ({ page }) => {
