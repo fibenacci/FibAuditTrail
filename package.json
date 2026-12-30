@@ -2,7 +2,6 @@
     "name": "fib-audit-trail-dev",
     "private": true,
     "description": "Dev tools for the administration sources. Nothing here ships with the plugin.",
-    "type": "module",
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@playwright/test": "1.66.1",
